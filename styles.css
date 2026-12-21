@@ -55,3 +55,15 @@
 [data-wechat-layout][data-wechat-background="custom"] .markdown-source-view,
 [data-wechat-layout][data-wechat-background="custom"] .markdown-preview-view,
 [data-wechat-layout][data-wechat-background="custom"] .markdown-preview-sizer { background:var(--wx-custom-bg); }
+
+/* 紫韵科技：根据用户提供的文章截图近似还原。 */
+[data-wechat-layout="purple"] { --wx-text:#515f7e; --wx-title:#261538; --wx-accent:#6423b5; --wx-accent2:#261538; --wx-bg:#ffffff; --wx-quote:#f7f3fc; }
+[data-wechat-layout="purple"] .markdown-preview-view p { font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;line-height:2;letter-spacing:0.3px;color:#515f7e;margin:0 0 28px; }
+[data-wechat-layout="purple"] .markdown-preview-view h2 { border:0;padding:0;color:#261538;font-size:24px;line-height:1.4;margin:36px 0 22px; }
+[data-wechat-layout="purple"] .markdown-preview-view h3 { color:#6423b5;font-size:20px;line-height:1.4;margin:38px 0 20px; }
+[data-wechat-layout="purple"] .markdown-preview-view strong { color:#261538;border-bottom:4px solid #e4d5ff; }
+[data-wechat-layout="purple"] .markdown-source-view.mod-cm6 .cm-content,
+[data-wechat-layout="purple"] .markdown-source-view.mod-cm6 .cm-line { font-family:Arial,"Microsoft YaHei",sans-serif;color:#515f7e;font-size:16px;line-height:2;letter-spacing:0.3px; }
+[data-wechat-layout="purple"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-2 { color:#261538;border:0;padding-left:0;font-size:24px;line-height:1.4;margin-top:36px;margin-bottom:22px; }
+[data-wechat-layout="purple"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-3 { color:#6423b5;font-size:20px;line-height:1.4;margin-top:38px;margin-bottom:20px; }
+[data-wechat-layout="purple"] .cm-strong { color:#261538;border-bottom:4px solid #e4d5ff; }

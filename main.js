@@ -3,6 +3,7 @@ const {Plugin, Modal, Notice, MarkdownView, MarkdownRenderer} = require('obsidia
 // 配色和结构来自本机 wechat-mp-ops 的四套主题及 qu-xinwen 的蓝色预览。
 const THEMES = {
   qbit: {name:'清新青绿', text:'#000000', title:'#3e3e3e', accent:'#00997f', accent2:'#3e3e3e', bg:'#ffffff', inner:'#ffffff', quote:'#f8f8f8', quoteBorder:'#00997f', mark:'#e4f5ef', markText:'#00997f', pad:'0', line:'2', qbit:true},
+  purple: {name:'紫韵科技', text:'#515f7e', title:'#261538', accent:'#6423b5', accent2:'#261538', bg:'#ffffff', inner:'#ffffff', quote:'#f7f3fc', quoteBorder:'#8c5cff', mark:'#e7d8ff', markText:'#261538', pad:'0 8px 24px', line:'2', purple:true},
   neutral: {name:'简洁中性（排版助手）', text:'#333333', title:'#222222', accent:'#555555', accent2:'#333333', bg:'#ffffff', inner:'#ffffff', quote:'#f7f7f7', quoteBorder:'#bbbbbb', mark:'#fff3bf', markText:'#333333', line:'1.85'},
   huashu: {name:'奶油珊瑚', text:'#3d3429', title:'#2a2218', accent:'#e07a5f', accent2:'#8b5a45', bg:'linear-gradient(180deg,#fffefb 0%,#fcfaf6 42%,#faf6ee 100%)', inner:'transparent', quote:'#fff8f0', quoteBorder:'#ecd4c4', mark:'#ffeede', markText:'#8a4a32', pad:'18px 10px 28px', line:'2.0'},
   tech: {name:'科技蓝', text:'#243240', title:'#0f2a43', accent:'#2563eb', accent2:'#466b52', bg:'#eef3f8', inner:'#ffffff', quote:'#f0f6ff', quoteBorder:'#2563eb', mark:'#e7f0ff', markText:'#1d4ed8'},
@@ -34,6 +35,13 @@ function applyInline(html, theme, background) {
     style('p', 'font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;line-height:32px;letter-spacing:1px;word-spacing:1px;color:#000;margin:20px 16px;padding:0;text-align:left;overflow-wrap:break-word;');
     style('h2', 'font-family:system-ui,"PingFang SC",STHeiti,sans-serif;font-size:20px;line-height:30px;letter-spacing:1px;word-spacing:1px;font-weight:700;color:#3e3e3e;margin:40px 0;padding:0 0 0 15px;border:0;border-left:6px solid #00997f;background:transparent;text-align:left;');
     style('strong,b', 'color:#00997f;font-weight:700;');
+    body.querySelectorAll('p').forEach(p=>{if(p.querySelector('img')&&!p.textContent.trim())p.style.textAlign='center';});
+  }
+  if(t.purple){
+    style('p','font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;line-height:2;letter-spacing:0.3px;color:#515f7e;margin:0 0 28px;text-align:left;');
+    style('h2','font-family:Arial,"Microsoft YaHei",sans-serif;font-size:24px;line-height:1.4;font-weight:700;color:#261538;margin:36px 0 22px;padding:0;border:0;background:transparent;text-align:left;');
+    style('h3,h4,h5,h6','font-family:Arial,"Microsoft YaHei",sans-serif;font-size:20px;line-height:1.4;font-weight:700;color:#6423b5;margin:38px 0 20px;text-align:left;');
+    style('strong,b','font-weight:700;color:#261538;border-bottom:4px solid #e4d5ff;');
     body.querySelectorAll('p').forEach(p=>{if(p.querySelector('img')&&!p.textContent.trim())p.style.textAlign='center';});
   }
   const outer=doc.createElement('section'); outer.setAttribute('style',`background:${background||t.bg};padding:0;font-size:16px;color:${t.text};max-width:100%;text-align:left;`);
@@ -78,7 +86,7 @@ class Picker extends Modal {
   onOpen() {
     this.titleEl.setText('选择公众号排版');
     this.contentEl.createEl('p',{text:'仅作用于当前文章，可随时切换；不会改动 Markdown 正文。'});
-    for (const [key,t] of Object.entries(THEMES).filter(([key])=>['qbit','neutral'].includes(key))) {
+    for (const [key,t] of Object.entries(THEMES).filter(([key])=>['qbit','neutral','purple'].includes(key))) {
       const b=this.contentEl.createEl('button',{text:t.name, cls:'wechat-layout-choice'});
       b.onclick=async()=>{await this.plugin.choose(this.view,key);this.close();};
     }
