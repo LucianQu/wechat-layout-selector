@@ -74,6 +74,37 @@ function applyInline(html, theme, background) {
   return outer.outerHTML;
 }
 
+function insertContentBox(editor, scrollable, height=220) {
+  const selected=editor.getSelection();
+  const text=selected || (scrollable?'在这里输入需要上下滑动的长文本。':'在这里输入提示内容。');
+  // 插入文本而不解释 HTML，换行以 br 保留。
+  const safe=text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\r\n|\r|\n/g,'<br>');
+  const frame=scrollable
+    ? `max-height:${height}px;overflow-y:auto;-webkit-overflow-scrolling:touch;border-left:3px solid #dddddd;padding:4px 12px;color:#888888;font-size:15px;line-height:1.9;`
+    : 'border:1px solid #cccccc;border-radius:6px;background-color:#fcfcf8;padding:18px 20px;color:#444444;font-size:16px;line-height:1.9;';
+  editor.replaceSelection(`\n<section style="${frame}">${safe}</section>\n`);
+  new Notice(scrollable?'已插入滚动文本框，粘贴公众号后请检查滚动效果':'已插入边框提示框');
+}
+
+class ScrollBoxModal extends Modal {
+  constructor(app,editor,view){super(app);this.editor=editor;this.view=view;this.file=view.file;this.from=editor.getCursor('from');this.to=editor.getCursor('to');this.selected=editor.getSelection();}
+  onOpen(){
+    this.titleEl.setText('插入上下滚动文本框');
+    this.contentEl.createEl('p',{text:'设置框的最大高度（80–1000 像素）。内容超过这个高度时可以滚动。'});
+    const label=this.contentEl.createEl('label',{text:'最大高度（像素） '});
+    const input=label.createEl('input',{type:'number',value:'220'});input.min='80';input.max='1000';input.step='10';
+    this.contentEl.createEl('p',{text:'可先选中文字，也可以插入后替换提示文字。已有 Markdown 格式以文字形式放入框中。'});
+    const button=this.contentEl.createEl('button',{text:'插入滚动框'});
+    button.onclick=()=>{
+      const height=Number(input.value);
+      if(!Number.isInteger(height)||height<80||height>1000){new Notice('请输入 80 到 1000 之间的整数');return;}
+      if(this.view.file!==this.file||this.editor.getRange(this.from,this.to)!==this.selected){new Notice('选中的内容已变化，请重新选择');this.close();return;}
+      this.editor.setSelection(this.from,this.to);insertContentBox(this.editor,true,height);this.close();
+    };
+  }
+  onClose(){this.contentEl.empty();}
+}
+
 class Preview extends Modal {
   constructor(app,plugin,view,key){super(app);this.plugin=plugin;this.view=view;this.key=key;}
   async onOpen(){
@@ -172,6 +203,8 @@ module.exports=class WechatLayout extends Plugin {
     this.addCommand({id:'choose-background',name:'选择当前文章背景色',callback:()=>this.openBackgroundPicker()});
     this.addCommand({id:'copy',name:'按当前排版复制文章',callback:()=>this.copyCurrent()});
     this.addCommand({id:'preview',name:'预览当前文章的公众号排版',callback:()=>this.previewCurrent()});
+    this.addCommand({id:'insert-framed-box',name:'插入边框提示框（可先选中文字）',editorCallback:(editor)=>insertContentBox(editor,false)});
+    this.addCommand({id:'insert-scroll-box',name:'插入上下滚动文本框（可先选中文字）',editorCallback:(editor,view)=>new ScrollBoxModal(this.app,editor,view).open()});
     this.addCommand({id:'choose-text-color',name:'为选中文字选择颜色',hotkeys:[{modifiers:['Mod','Alt'],key:'Y'}],editorCallback:(editor,view)=>{
       const selected=editor.getSelection();
       if(!selected){new Notice('请先选中需要设置颜色的文字');return;}
