@@ -7,7 +7,7 @@
 [开始安装](#安装) · [三分钟上手](#三分钟上手) · [功能与效果](#功能与效果) · [图文教程](#详细使用方法) · [常见问题](#常见问题)
 
 ![Obsidian](https://img.shields.io/badge/Obsidian-桌面版-7656D8?logo=obsidian&logoColor=white)
-![Version](https://img.shields.io/badge/版本-1.0.4-008F7A)
+![Version](https://img.shields.io/badge/版本-1.0.5-008F7A)
 ![License](https://img.shields.io/badge/License-MIT-345B82)
 
 ![公众号排版选择器：两套真实排版效果](docs/hero.png)

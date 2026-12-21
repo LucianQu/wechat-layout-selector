@@ -113,10 +113,10 @@ class ColorPicker extends Modal {
     this.contentEl.createEl('p',{text:'已选中：'+(this.selected.length>40?this.selected.slice(0,40)+'…':this.selected)});
     this.contentEl.createEl('h3',{text:'文字装饰'});
     const underline=this.contentEl.createEl('button',{text:'清新青绿虚线下划线',cls:'wechat-layout-choice'});
-    underline.style.borderBottom='3px dashed #00997f';
+    underline.style.borderBottom='2px dashed #00997f';
     underline.onclick=()=>{
       if(this.view.file!==this.file || this.editor.getRange(this.from,this.to)!==this.selected){new Notice('选中的文字已变化，请重新选择');this.close();return;}
-      this.editor.replaceRange(`<span style="border-bottom:3px dashed #00997f;">${this.selected}</span>`,this.from,this.to);
+      this.editor.replaceRange(`<span style="border-bottom:2px dashed #00997f;">${this.selected}</span>`,this.from,this.to);
       new Notice('已添加青绿色虚线下划线');this.close();
     };
     this.contentEl.createEl('h3',{text:'文字颜色'});
