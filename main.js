@@ -78,7 +78,7 @@ class Picker extends Modal {
   onOpen() {
     this.titleEl.setText('选择公众号排版');
     this.contentEl.createEl('p',{text:'仅作用于当前文章，可随时切换；不会改动 Markdown 正文。'});
-    for (const [key,t] of Object.entries(THEMES)) {
+    for (const [key,t] of Object.entries(THEMES).filter(([key])=>['qbit','neutral'].includes(key))) {
       const b=this.contentEl.createEl('button',{text:t.name, cls:'wechat-layout-choice'});
       b.onclick=async()=>{await this.plugin.choose(this.view,key);this.close();};
     }
