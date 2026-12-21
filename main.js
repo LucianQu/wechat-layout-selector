@@ -49,8 +49,8 @@ function applyInline(html, theme, background) {
     const font='"Songti SC",SimSun,"Noto Serif CJK SC",serif';
     style('p',`font-family:${font};font-size:16px;line-height:2;letter-spacing:1px;color:#3e3e3e;margin:0 0 30px;text-align:left;`);
     style('h2',`font-family:${font};font-size:22px;line-height:1.5;font-weight:700;color:#333;margin:55px 0 42px;padding:0;border:0;background:transparent;text-align:center;`);
-    body.querySelectorAll('h2').forEach(h=>{const span=doc.createElement('span');span.setAttribute('style','display:inline-block;min-width:140px;padding:0 12px 16px;border-bottom:2px solid #333333;');while(h.firstChild)span.appendChild(h.firstChild);h.appendChild(span);});
-    style('h3',`font-family:${font};font-size:19px;line-height:1.4;font-weight:700;color:#333;margin:42px 0 26px;padding:0 0 2px 12px;border-left:5px solid #333;border-bottom:1px dashed #333;text-align:left;`);
+    body.querySelectorAll('h2').forEach(h=>{const span=doc.createElement('span');span.setAttribute('style','display:inline-block;min-width:140px;padding:0 12px 16px;border-bottom:1px solid #333333;');while(h.firstChild)span.appendChild(h.firstChild);h.appendChild(span);});
+    style('h3',`font-family:${font};font-size:19px;line-height:1.4;font-weight:700;color:#333;margin:42px 0 26px;padding:0 0 2px 12px;border-left:5px solid #333;border-bottom:0.5px dashed #333;text-align:left;`);
     body.querySelectorAll('p').forEach(p=>{if(p.querySelector('img')&&!p.textContent.trim())p.style.textAlign='center';});
   }
   const outer=doc.createElement('section'); outer.setAttribute('style',`background:${background||t.bg};padding:0;font-size:16px;color:${t.text};max-width:100%;text-align:left;`);
