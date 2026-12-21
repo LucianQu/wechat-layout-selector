@@ -111,6 +111,14 @@ class ColorPicker extends Modal {
     this.titleEl.setText('为选中文字选择颜色');
     this.modalEl.addClass('wechat-color-modal');
     this.contentEl.createEl('p',{text:'已选中：'+(this.selected.length>40?this.selected.slice(0,40)+'…':this.selected)});
+    this.contentEl.createEl('h3',{text:'文字装饰'});
+    const underline=this.contentEl.createEl('button',{text:'清新青绿虚线下划线',cls:'wechat-layout-choice'});
+    underline.style.borderBottom='2px dashed #00997f';
+    underline.onclick=()=>{
+      if(this.view.file!==this.file || this.editor.getRange(this.from,this.to)!==this.selected){new Notice('选中的文字已变化，请重新选择');this.close();return;}
+      this.editor.replaceRange(`<span style="border-bottom:1px dashed #00997f;">${this.selected}</span>`,this.from,this.to);
+      new Notice('已添加青绿色虚线下划线');this.close();
+    };
     this.contentEl.createEl('h3',{text:'文字颜色'});
     const colors=[['柔和灰色','#8f8f8f'],['清新青绿','#00997f'],['红色','#e63946'],['蓝色','#2563eb'],['橙色','#e07a5f'],['紫色','#8054b0'],['黑色','#000000']];
     for(const [name,color] of colors){
