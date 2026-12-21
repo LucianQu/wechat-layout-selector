@@ -49,10 +49,12 @@ function applyInline(html, theme, background) {
     const font='"Songti SC",SimSun,"Noto Serif CJK SC",serif';
     style('p',`font-family:${font};font-size:16px;line-height:2;letter-spacing:1px;color:#3e3e3e;margin:0 0 30px;text-align:left;`);
     style('h2',`font-family:${font};font-size:22px;line-height:1.5;font-weight:700;color:#333;margin:55px 0 42px;padding:0;border:0;background:transparent;text-align:center;`);
-    body.querySelectorAll('h2').forEach(h=>{const span=doc.createElement('span');span.setAttribute('style','display:inline-block;min-width:140px;padding:0 12px 16px;border-bottom:1px solid #333333;');while(h.firstChild)span.appendChild(h.firstChild);h.appendChild(span);});
-    style('h3',`font-family:${font};font-size:19px;line-height:1.4;font-weight:700;color:#333;margin:42px 0 26px;padding:0 0 2px 12px;border-left:5px solid #333;border-bottom:0.5px dashed #333;text-align:left;`);
+    body.querySelectorAll('h2').forEach(h=>{const span=doc.createElement('span');span.setAttribute('style','display:inline-block;min-width:140px;padding:0 12px 16px;border-bottom:2px solid #333333;');while(h.firstChild)span.appendChild(h.firstChild);h.appendChild(span);});
+    style('h3',`font-family:${font};font-size:19px;line-height:1.4;font-weight:700;color:#333;margin:42px 0 26px;padding:0 0 2px 12px;border-left:5px solid #333;border-bottom:1px dashed #333;text-align:left;`);
     body.querySelectorAll('p').forEach(p=>{if(p.querySelector('img')&&!p.textContent.trim())p.style.textAlign='center';});
   }
+  // 已有的插件虚线也按新的细线输出，不改动文章原文。
+  body.querySelectorAll('span[style]').forEach(el=>{const v=el.style.borderBottom;if(/[23]px/.test(v)&&/dashed/.test(v)&&/(#00997f|rgb\(0,\s*153,\s*127\))/i.test(v))el.style.borderBottom='1px dashed #00997f';});
   const outer=doc.createElement('section'); outer.setAttribute('style',`background:${background||t.bg};padding:0;font-size:16px;color:${t.text};max-width:100%;text-align:left;`);
   const inner=doc.createElement('section'); inner.setAttribute('style',`background:${background||t.inner};padding:${t.pad||'8px 14px 24px'};border:none;`);
   while(body.firstChild) inner.appendChild(body.firstChild); outer.appendChild(inner);
@@ -130,10 +132,10 @@ class ColorPicker extends Modal {
     this.contentEl.createEl('p',{text:'已选中：'+(this.selected.length>40?this.selected.slice(0,40)+'…':this.selected)});
     this.contentEl.createEl('h3',{text:'文字装饰'});
     const underline=this.contentEl.createEl('button',{text:'清新青绿虚线下划线',cls:'wechat-layout-choice'});
-    underline.style.borderBottom='2px dashed #00997f';
+    underline.style.borderBottom='1px dashed #00997f';
     underline.onclick=()=>{
       if(this.view.file!==this.file || this.editor.getRange(this.from,this.to)!==this.selected){new Notice('选中的文字已变化，请重新选择');this.close();return;}
-      this.editor.replaceRange(`<span style="border-bottom:2px dashed #00997f;">${this.selected}</span>`,this.from,this.to);
+      this.editor.replaceRange(`<span style="border-bottom:1px dashed #00997f;">${this.selected}</span>`,this.from,this.to);
       new Notice('已添加青绿色虚线下划线');this.close();
     };
     this.contentEl.createEl('h3',{text:'文字颜色'});
