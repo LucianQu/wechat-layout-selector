@@ -81,7 +81,9 @@
 [data-wechat-layout="serif"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-3 { font-size:19px;line-height:1.4;color:#333;margin:42px 0 26px;padding:0 0 2px 12px;border-left:5px solid #333;border-bottom:1px dashed #333; }
 
 /* 旧文章中由插件添加的较粗青绿色虚线，以细线显示。 */
+[data-wechat-layout] span[style*="border-bottom:1px dashed #00997f"],
+[data-wechat-layout] span[style*="border-bottom: 1px dashed #00997f"],
 [data-wechat-layout] span[style*="border-bottom:2px dashed #00997f"],
 [data-wechat-layout] span[style*="border-bottom: 2px dashed #00997f"],
 [data-wechat-layout] span[style*="border-bottom:3px dashed #00997f"],
-[data-wechat-layout] span[style*="border-bottom: 3px dashed #00997f"] { border-bottom-width:1px !important; }
+[data-wechat-layout] span[style*="border-bottom: 3px dashed #00997f"] { border-bottom-width:1.5px !important; }
