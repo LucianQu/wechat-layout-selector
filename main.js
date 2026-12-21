@@ -2,7 +2,7 @@ const {Plugin, Modal, Notice, MarkdownView, MarkdownRenderer} = require('obsidia
 
 // 配色和结构来自本机 wechat-mp-ops 的四套主题及 qu-xinwen 的蓝色预览。
 const THEMES = {
-  qbit: {name:'量子位', text:'#000000', title:'#3e3e3e', accent:'#00997f', accent2:'#3e3e3e', bg:'#ffffff', inner:'#ffffff', quote:'#f8f8f8', quoteBorder:'#00997f', mark:'#e4f5ef', markText:'#00997f', pad:'0', line:'2', qbit:true},
+  qbit: {name:'清新青绿', text:'#000000', title:'#3e3e3e', accent:'#00997f', accent2:'#3e3e3e', bg:'#ffffff', inner:'#ffffff', quote:'#f8f8f8', quoteBorder:'#00997f', mark:'#e4f5ef', markText:'#00997f', pad:'0', line:'2', qbit:true},
   neutral: {name:'简洁中性（排版助手）', text:'#333333', title:'#222222', accent:'#555555', accent2:'#333333', bg:'#ffffff', inner:'#ffffff', quote:'#f7f7f7', quoteBorder:'#bbbbbb', mark:'#fff3bf', markText:'#333333', line:'1.85'},
   huashu: {name:'花叔奶油珊瑚', text:'#3d3429', title:'#2a2218', accent:'#e07a5f', accent2:'#8b5a45', bg:'linear-gradient(180deg,#fffefb 0%,#fcfaf6 42%,#faf6ee 100%)', inner:'transparent', quote:'#fff8f0', quoteBorder:'#ecd4c4', mark:'#ffeede', markText:'#8a4a32', pad:'18px 10px 28px', line:'2.0'},
   tech: {name:'科技蓝', text:'#243240', title:'#0f2a43', accent:'#2563eb', accent2:'#466b52', bg:'#eef3f8', inner:'#ffffff', quote:'#f0f6ff', quoteBorder:'#2563eb', mark:'#e7f0ff', markText:'#1d4ed8'},
@@ -112,7 +112,7 @@ class ColorPicker extends Modal {
     this.modalEl.addClass('wechat-color-modal');
     this.contentEl.createEl('p',{text:'已选中：'+(this.selected.length>40?this.selected.slice(0,40)+'…':this.selected)});
     this.contentEl.createEl('h3',{text:'文字颜色'});
-    const colors=[['量子位灰色','#8f8f8f'],['量子位绿色','#00997f'],['红色','#e63946'],['蓝色','#2563eb'],['橙色','#e07a5f'],['紫色','#8054b0'],['黑色','#000000']];
+    const colors=[['柔和灰色','#8f8f8f'],['清新青绿','#00997f'],['红色','#e63946'],['蓝色','#2563eb'],['橙色','#e07a5f'],['紫色','#8054b0'],['黑色','#000000']];
     for(const [name,color] of colors){
       const button=this.contentEl.createEl('button',{text:name,cls:'wechat-layout-choice'});
       button.style.borderLeft='6px solid '+color;
