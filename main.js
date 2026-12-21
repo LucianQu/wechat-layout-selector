@@ -1,0 +1,194 @@
+const {Plugin, Modal, Notice, MarkdownView, MarkdownRenderer} = require('obsidian');
+
+// 配色和结构来自本机 wechat-mp-ops 的四套主题及 qu-xinwen 的蓝色预览。
+const THEMES = {
+  qbit: {name:'量子位', text:'#000000', title:'#3e3e3e', accent:'#00997f', accent2:'#3e3e3e', bg:'#ffffff', inner:'#ffffff', quote:'#f8f8f8', quoteBorder:'#00997f', mark:'#e4f5ef', markText:'#00997f', pad:'0', line:'2', qbit:true},
+  neutral: {name:'简洁中性（排版助手）', text:'#333333', title:'#222222', accent:'#555555', accent2:'#333333', bg:'#ffffff', inner:'#ffffff', quote:'#f7f7f7', quoteBorder:'#bbbbbb', mark:'#fff3bf', markText:'#333333', line:'1.85'},
+  huashu: {name:'花叔奶油珊瑚', text:'#3d3429', title:'#2a2218', accent:'#e07a5f', accent2:'#8b5a45', bg:'linear-gradient(180deg,#fffefb 0%,#fcfaf6 42%,#faf6ee 100%)', inner:'transparent', quote:'#fff8f0', quoteBorder:'#ecd4c4', mark:'#ffeede', markText:'#8a4a32', pad:'18px 10px 28px', line:'2.0'},
+  tech: {name:'科技蓝', text:'#243240', title:'#0f2a43', accent:'#2563eb', accent2:'#466b52', bg:'#eef3f8', inner:'#ffffff', quote:'#f0f6ff', quoteBorder:'#2563eb', mark:'#e7f0ff', markText:'#1d4ed8'},
+  minimal: {name:'极简', text:'#2b2b2b', title:'#111111', accent:'#333333', accent2:'#555555', bg:'#ffffff', inner:'#ffffff', quote:'#f7f7f7', quoteBorder:'#333333', mark:'#fff3bf', markText:'#8a6d00'},
+  baokuan: {name:'爆款风', text:'#2c2c2c', title:'#1a1a1a', accent:'#e63946', accent2:'#1d3557', bg:'#ffffff', inner:'#ffffff', quote:'#fafafa', quoteBorder:'#e0e0e0', mark:'#fff3bf', markText:'#8a6d00'},
+  blue: {name:'排版台蓝色', text:'#102235', title:'#102235', accent:'#1683ff', accent2:'#06b6d4', bg:'#ffffff', inner:'#ffffff', quote:'#f4fbff', quoteBorder:'#1683ff', mark:'#fff2a8', markText:'#102235', blue:true}
+};
+
+function applyInline(html, theme, background) {
+  const t = THEMES[theme]; if (!t) return html;
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const body = doc.body;
+  const style = (selector, value) => body.querySelectorAll(selector).forEach(el => { el.style.cssText += ';' + value; });
+  style('h1', `font-size:24px;font-weight:bold;color:${t.title};line-height:1.4;margin:0 0 22px;text-align:${t.blue?'center':'left'};`);
+  style('h2', t.blue ? `font-size:20px;font-weight:800;color:${t.text};line-height:1.45;margin:30px 0 16px;padding:10px 14px;background:#eaf6ff;border-left:5px solid ${t.accent};border-right:4px solid ${t.accent2};text-align:left;` : `font-size:19px;font-weight:bold;color:${t.accent2};line-height:1.45;margin:36px 0 14px;padding:2px 0 2px 12px;border-left:3px solid ${t.accent};background:transparent;text-align:left;`);
+  style('h3,h4,h5,h6', `font-size:17px;font-weight:bold;color:${t.blue?t.accent:t.accent2};line-height:1.5;margin:26px 0 10px;text-align:left;`);
+  style('p', `font-size:16px;line-height:${t.line||'1.9'};color:${t.text};margin:0 0 16px;letter-spacing:0.3px;text-align:left;`);
+  style('ul,ol', `font-size:16px;line-height:1.9;color:${t.text};padding-left:24px;margin:0 0 18px;text-align:left;`);
+  style('li', 'margin:4px 0;');
+  style('blockquote', `background:${t.quote};border-left:3px solid ${t.quoteBorder};padding:10px 14px;margin:16px 0;color:${t.text};font-size:15px;line-height:1.75;`);
+  style('a', `color:${t.accent};overflow-wrap:anywhere;`);
+  style('mark', `background:${t.mark};color:${t.markText};padding:2px 5px;`);
+  style('img', 'max-width:100%;height:auto;');
+  style('pre', 'white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:#f6f8fa;');
+  style('pre,pre code', 'font-size:14px;line-height:1.7;');
+  style('table', 'border-collapse:collapse;width:100%;font-size:14px;');
+  style('td,th', 'border:1px solid #dddddd;padding:6px;');
+  if(t.qbit){
+    style('p', 'font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;line-height:32px;letter-spacing:1px;word-spacing:1px;color:#000;margin:20px 16px;padding:0;text-align:left;overflow-wrap:break-word;');
+    style('h2', 'font-family:system-ui,"PingFang SC",STHeiti,sans-serif;font-size:20px;line-height:30px;letter-spacing:1px;word-spacing:1px;font-weight:700;color:#3e3e3e;margin:40px 0;padding:0 0 0 15px;border:0;border-left:6px solid #00997f;background:transparent;text-align:left;');
+    style('strong,b', 'color:#00997f;font-weight:700;');
+    body.querySelectorAll('p').forEach(p=>{if(p.querySelector('img')&&!p.textContent.trim())p.style.textAlign='center';});
+  }
+  const outer=doc.createElement('section'); outer.setAttribute('style',`background:${background||t.bg};padding:0;font-size:16px;color:${t.text};max-width:100%;text-align:left;`);
+  const inner=doc.createElement('section'); inner.setAttribute('style',`background:${background||t.inner};padding:${t.pad||'8px 14px 24px'};border:none;`);
+  while(body.firstChild) inner.appendChild(body.firstChild); outer.appendChild(inner);
+  // 删除插件产生的界面标识和不可用样式；正文、链接、图片与代码内容保持原序。
+  outer.querySelectorAll('script,style,iframe,object,embed,link,form').forEach(el=>el.remove());
+  outer.querySelectorAll('*').forEach(el=>{
+    for(const attr of [...el.attributes]) {
+      const name=attr.name.toLowerCase(), value=attr.value;
+      if(name==='class'||name==='id'||name==='srcdoc'||name.startsWith('on')||((name==='href'||name==='src')&&/^\s*(javascript|vbscript):/i.test(value))) el.removeAttribute(attr.name);
+    }
+    if(el.hasAttribute('style')) {
+      const s=el.style;
+      for(let i=s.length-1;i>=0;i--){const p=s[i],v=s.getPropertyValue(p);if(p.startsWith('--')||/var\s*\(|expression\s*\(|@import|@keyframes/i.test(v)||(p==='position'&&/fixed|absolute|sticky/i.test(v))||(p==='display'&&/grid/i.test(v)))s.removeProperty(p);}
+      if(!s.cssText)el.removeAttribute('style');
+    }
+  });
+  return outer.outerHTML;
+}
+
+class Preview extends Modal {
+  constructor(app,plugin,view,key){super(app);this.plugin=plugin;this.view=view;this.key=key;}
+  async onOpen(){
+    this.titleEl.setText('公众号排版预览 · '+THEMES[this.key].name);
+    this.modalEl.addClass('wechat-layout-preview-modal');
+    this.contentEl.createEl('p',{text:'预览使用当前 Markdown 渲染；复制结果和公众号粘贴效果请再次核对。'});
+    const bar=this.contentEl.createDiv({cls:'wechat-layout-toolbar'});
+    const phone=bar.createEl('button',{text:'手机宽度'}), desktop=bar.createEl('button',{text:'桌面宽度'}), copy=bar.createEl('button',{text:'复制正文 HTML'});
+    const panel=this.contentEl.createDiv({cls:'wechat-layout-preview-panel'}); panel.addClass('is-mobile');
+    phone.onclick=()=>panel.addClass('is-mobile'); desktop.onclick=()=>panel.removeClass('is-mobile');
+    copy.onclick=()=>this.plugin.copyView(this.view);
+    const staging=document.createElement('div');
+    try { await MarkdownRenderer.render(this.app,this.view.editor.getValue(),staging,this.view.file.path,this.plugin); panel.innerHTML=applyInline(staging.innerHTML,this.key,this.plugin.data.backgrounds[this.view.file.path]); }
+    catch(error){panel.setText('预览生成失败：'+error.message);}
+  }
+  onClose(){this.contentEl.empty();}
+}
+
+class Picker extends Modal {
+  constructor(app, plugin, view) { super(app); this.plugin=plugin; this.view=view; }
+  onOpen() {
+    this.titleEl.setText('选择公众号排版');
+    this.contentEl.createEl('p',{text:'仅作用于当前文章，可随时切换；不会改动 Markdown 正文。'});
+    for (const [key,t] of Object.entries(THEMES)) {
+      const b=this.contentEl.createEl('button',{text:t.name, cls:'wechat-layout-choice'});
+      b.onclick=async()=>{await this.plugin.choose(this.view,key);this.close();};
+    }
+    const background=this.contentEl.createEl('button',{text:'选择当前文章背景色',cls:'wechat-layout-choice'});
+    background.onclick=()=>{this.close();new BackgroundPicker(this.app,this.plugin,this.view).open();};
+    const reset=this.contentEl.createEl('button',{text:'取消当前文章排版',cls:'wechat-layout-choice'});
+    reset.onclick=async()=>{await this.plugin.choose(this.view,null);this.close();};
+  }
+  onClose(){this.contentEl.empty();}
+}
+
+class BackgroundPicker extends Modal {
+  constructor(app,plugin,view){super(app);this.plugin=plugin;this.view=view;this.file=view.file;}
+  onOpen(){
+    this.titleEl.setText('选择当前文章背景色');
+    this.contentEl.createEl('p',{text:'仅作用于当前文章；预览和复制 HTML 时也会使用。'});
+    const colors=[['模板默认',null],['纯白','#ffffff'],['暖白','#fffdf6'],['浅米色','#faf5eb'],['浅灰','#f5f5f5'],['淡绿','#f2f9f4'],['淡蓝','#f1f7fd'],['淡粉','#fff4f5'],['淡紫','#f7f4fc']];
+    for(const [name,color] of colors){
+      const button=this.contentEl.createEl('button',{text:name,cls:'wechat-layout-choice'});
+      if(color){button.style.backgroundColor=color;button.style.color='#222';button.style.borderLeft='6px solid '+color;}
+      button.onclick=async()=>{if(this.view.file!==this.file){new Notice('文章已切换，请重新选择');this.close();return;}await this.plugin.chooseBackground(this.view,color,name);this.close();};
+    }
+  }
+  onClose(){this.contentEl.empty();}
+}
+
+class ColorPicker extends Modal {
+  constructor(app,editor,view){super(app);this.editor=editor;this.view=view;this.file=view.file;this.from=editor.getCursor('from');this.to=editor.getCursor('to');this.selected=editor.getSelection();}
+  onOpen(){
+    this.titleEl.setText('为选中文字选择颜色');
+    this.modalEl.addClass('wechat-color-modal');
+    this.contentEl.createEl('p',{text:'已选中：'+(this.selected.length>40?this.selected.slice(0,40)+'…':this.selected)});
+    this.contentEl.createEl('h3',{text:'文字颜色'});
+    const colors=[['量子位灰色','#8f8f8f'],['量子位绿色','#00997f'],['红色','#e63946'],['蓝色','#2563eb'],['橙色','#e07a5f'],['紫色','#8054b0'],['黑色','#000000']];
+    for(const [name,color] of colors){
+      const button=this.contentEl.createEl('button',{text:name,cls:'wechat-layout-choice'});
+      button.style.borderLeft='6px solid '+color;
+      button.onclick=()=>{
+        if(this.view.file!==this.file || this.editor.getRange(this.from,this.to)!==this.selected){new Notice('选中的文字已变化，请重新选择');this.close();return;}
+        this.editor.replaceRange(`<span style="color:${color};">${this.selected}</span>`,this.from,this.to);
+        new Notice('已设置'+name);this.close();
+      };
+    }
+    this.contentEl.createEl('h3',{text:'文字背景色'});
+    for(const [name,color] of [['淡黄','#fff3bf'],['浅绿','#e5f5e9'],['浅蓝','#e7f1ff'],['浅粉','#ffebef'],['浅紫','#f0eaff'],['暖橙','#ffeddf']]){
+      const button=this.contentEl.createEl('button',{text:name,cls:'wechat-layout-choice'});
+      button.style.backgroundColor=color;button.style.color='#222222';button.style.borderLeft='6px solid '+color;
+      button.onclick=()=>{
+        if(this.view.file!==this.file || this.editor.getRange(this.from,this.to)!==this.selected){new Notice('选中的文字已变化，请重新选择');this.close();return;}
+        this.editor.replaceRange(`<span style="background-color:${color};padding:0 2px;">${this.selected}</span>`,this.from,this.to);
+        new Notice('已设置'+name+'背景');this.close();
+      };
+    }
+  }
+  onClose(){this.contentEl.empty();}
+}
+
+module.exports=class WechatLayout extends Plugin {
+  async onload() {
+    this.data=Object.assign({files:{},backgrounds:{}},await this.loadData());
+    this.data.backgrounds=this.data.backgrounds||{};
+    this.addRibbonIcon('palette','选择公众号排版',()=>this.openPicker());
+    this.addCommand({id:'choose',name:'选择当前文章的排版',callback:()=>this.openPicker()});
+    this.addCommand({id:'choose-background',name:'选择当前文章背景色',callback:()=>this.openBackgroundPicker()});
+    this.addCommand({id:'copy',name:'按当前排版复制文章',callback:()=>this.copyCurrent()});
+    this.addCommand({id:'preview',name:'预览当前文章的公众号排版',callback:()=>this.previewCurrent()});
+    this.addCommand({id:'choose-text-color',name:'为选中文字选择颜色',hotkeys:[{modifiers:['Mod','Alt'],key:'Y'}],editorCallback:(editor,view)=>{
+      const selected=editor.getSelection();
+      if(!selected){new Notice('请先选中需要设置颜色的文字');return;}
+      if(/[\r\n]/.test(selected)){new Notice('请分别选择同一段内的文字设置颜色');return;}
+      new ColorPicker(this.app,editor,view).open();
+    }});
+    this.registerEvent(this.app.workspace.on('active-leaf-change',()=>this.refresh()));
+    this.registerEvent(this.app.workspace.on('layout-change',()=>this.refresh()));
+    this.registerEvent(this.app.vault.on('rename',async(file,old)=>{let changed=false;for(const map of [this.data.files,this.data.backgrounds]){if(map[old]){map[file.path]=map[old];delete map[old];changed=true;}}if(changed){await this.saveData(this.data);this.refresh();}}));
+    this.app.workspace.onLayoutReady(()=>{this.refresh();this.hookCopy();});
+  }
+  current(){return this.app.workspace.getActiveViewOfType(MarkdownView);}
+  openPicker(){const view=this.current();if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}new Picker(this.app,this,view).open();}
+  openBackgroundPicker(){const view=this.current();if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}if(!this.data.files[view.file.path]){new Notice('请先为当前文章选择排版');return;}new BackgroundPicker(this.app,this,view).open();}
+  async chooseBackground(view,color,name){if(!view.file)return;if(color)this.data.backgrounds[view.file.path]=color;else delete this.data.backgrounds[view.file.path];await this.saveData(this.data);this.refresh();new Notice('文章背景：'+name);}
+  async choose(view,key){if(!view.file)return;if(key)this.data.files[view.file.path]=key;else delete this.data.files[view.file.path];await this.saveData(this.data);this.refresh();new Notice(key?'已切换：'+THEMES[key].name:'已取消当前文章排版');}
+  refresh(){this.app.workspace.getLeavesOfType('markdown').forEach(leaf=>{const view=leaf.view, key=view.file&&this.data.files[view.file.path];if(key&&THEMES[key])view.containerEl.setAttribute('data-wechat-layout',key);else view.containerEl.removeAttribute('data-wechat-layout');const bg=view.file&&this.data.backgrounds[view.file.path];if(key&&THEMES[key]&&bg){view.containerEl.setAttribute('data-wechat-background','custom');view.containerEl.style.setProperty('--wx-custom-bg',bg);}else{view.containerEl.removeAttribute('data-wechat-background');view.containerEl.style.removeProperty('--wx-custom-bg');}});}
+  hookCopy(){
+    const other=this.app.plugins.getPlugin('copy-document-as-html');
+    if(!other || typeof other.doCopy!=='function')return false;
+    if(this.hooked===other)return true;
+    const original=other.doCopy; const self=this;
+    async function wrapper(markdown,path,name,isFull){
+      const key=self.data.files[path]; if(!key||!THEMES[key])return original.call(this,markdown,path,name,isFull);
+      if(self.copyBusy){new Notice('正在复制，请稍候');return;}
+      self.copyBusy=true;
+      const clipboard=navigator.clipboard, prior=Object.getOwnPropertyDescriptor(clipboard,'write'), write=clipboard.write.bind(clipboard);
+      try {
+        Object.defineProperty(clipboard,'write',{configurable:true,value:async(items)=>{
+          const transformed=[];
+          for(const item of items){
+            const types={};for(const type of item.types){const blob=await item.getType(type);types[type]=type==='text/html'?new Blob([applyInline(await blob.text(),key,self.data.backgrounds[path])],{type:'text/html'}):blob;}
+            if(types['text/html']){const clean=await types['text/html'].text();const plain=new DOMParser().parseFromString(clean,'text/html').body.innerText;types['text/plain']=new Blob([plain||new DOMParser().parseFromString(clean,'text/html').body.textContent],{type:'text/plain'});}
+            transformed.push(new ClipboardItem(types));
+          }
+          return write(transformed);
+        }});
+        return await original.call(this,markdown,path,name,isFull);
+      } finally {if(prior)Object.defineProperty(clipboard,'write',prior);else delete clipboard.write;self.copyBusy=false;}
+    }
+    this.hooked=other;this.original=original;this.wrapper=wrapper;other.doCopy=wrapper;return true;
+  }
+  copyView(view){if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}if(!this.hookCopy()){new Notice('请先启用 Copy document as HTML 插件');return;}if(!this.data.files[view.file.path]){new Notice('请先为当前文章选择排版');return;}this.hooked.copyFromView(view,false);}
+  copyCurrent(){this.copyView(this.current());}
+  previewCurrent(){const view=this.current();if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}const key=this.data.files[view.file.path];if(!THEMES[key]){new Notice('请先为当前文章选择排版');return;}new Preview(this.app,this,view,key).open();}
+  onunload(){if(this.hooked&&this.hooked.doCopy===this.wrapper)this.hooked.doCopy=this.original;this.app.workspace.getLeavesOfType('markdown').forEach(l=>{l.view.containerEl.removeAttribute('data-wechat-layout');l.view.containerEl.removeAttribute('data-wechat-background');l.view.containerEl.style.removeProperty('--wx-custom-bg');});}
+};

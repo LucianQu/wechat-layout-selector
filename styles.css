@@ -1,0 +1,57 @@
+.wechat-layout-choice { display:block; width:100%; margin:8px 0; text-align:left; }
+.wechat-color-modal .modal-content { max-height:72vh; overflow-y:auto; }
+[data-wechat-layout="qbit"] { --wx-text:#000000; --wx-title:#3e3e3e; --wx-accent:#00997f; --wx-accent2:#3e3e3e; --wx-bg:#ffffff; --wx-quote:#f8f8f8; }
+[data-wechat-layout="neutral"] { --wx-text:#333333; --wx-title:#222222; --wx-accent:#555555; --wx-accent2:#333333; --wx-bg:#ffffff; --wx-quote:#f7f7f7; }
+.wechat-layout-preview-modal { width:min(960px,95vw); max-width:95vw; }
+.wechat-layout-preview-modal .modal-content { max-height:78vh; overflow-y:auto; }
+.wechat-layout-toolbar { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+.wechat-layout-preview-panel { box-sizing:border-box; background:#fff; max-width:740px; margin:0 auto; padding:12px; color:#333; overflow-wrap:anywhere; }
+.wechat-layout-preview-panel.is-mobile { max-width:390px; }
+.wechat-layout-preview-panel img { max-width:100%; height:auto; }
+[data-wechat-layout="huashu"] { --wx-text:#3d3429; --wx-title:#2a2218; --wx-accent:#e07a5f; --wx-accent2:#8b5a45; --wx-bg:#fcfaf6; --wx-quote:#fff8f0; }
+[data-wechat-layout="tech"] { --wx-text:#243240; --wx-title:#0f2a43; --wx-accent:#2563eb; --wx-accent2:#466b52; --wx-bg:#ffffff; --wx-quote:#f0f6ff; }
+[data-wechat-layout="minimal"] { --wx-text:#2b2b2b; --wx-title:#111111; --wx-accent:#333333; --wx-accent2:#555555; --wx-bg:#ffffff; --wx-quote:#f7f7f7; }
+[data-wechat-layout="baokuan"] { --wx-text:#2c2c2c; --wx-title:#1a1a1a; --wx-accent:#e63946; --wx-accent2:#1d3557; --wx-bg:#ffffff; --wx-quote:#fafafa; }
+[data-wechat-layout="blue"] { --wx-text:#102235; --wx-title:#102235; --wx-accent:#1683ff; --wx-accent2:#06b6d4; --wx-bg:#ffffff; --wx-quote:#f4fbff; }
+[data-wechat-layout] .markdown-preview-view, [data-wechat-layout] .markdown-source-view { background:var(--wx-bg); color:var(--wx-text); }
+[data-wechat-layout] .markdown-preview-view p { font-size:16px; line-height:1.9; color:var(--wx-text); text-align:left; }
+[data-wechat-layout] .markdown-preview-view h1 { color:var(--wx-title); }
+[data-wechat-layout] .markdown-preview-view h2 { color:var(--wx-accent2); border-left:3px solid var(--wx-accent); padding-left:12px; }
+[data-wechat-layout="blue"] .markdown-preview-view h2 { background:#eaf6ff; border-left:5px solid #1683ff; border-right:4px solid #06b6d4; padding:10px 14px; }
+[data-wechat-layout] .markdown-preview-view h3 { color:var(--wx-accent2); }
+[data-wechat-layout] .markdown-preview-view blockquote { background:var(--wx-quote); border-left:3px solid var(--wx-accent); padding:10px 14px; }
+[data-wechat-layout] .cm-s-obsidian { --text-normal:var(--wx-text); --h1-color:var(--wx-title); --h2-color:var(--wx-accent2); --h3-color:var(--wx-accent2); --link-color:var(--wx-accent); }
+[data-wechat-layout] .cm-s-obsidian .cm-header-2 { color:var(--wx-accent2); }
+
+/* 实时阅览使用 CodeMirror，不会命中阅读视图的 p/h2 规则。 */
+[data-wechat-layout] .markdown-source-view.mod-cm6 .cm-scroller,
+[data-wechat-layout] .markdown-preview-view { font-size:16px; line-height:1.9; color:var(--wx-text); }
+
+[data-wechat-layout] .markdown-preview-view .markdown-preview-sizer { max-width:677px; margin-left:auto; margin-right:auto; }
+[data-wechat-layout] .markdown-source-view.mod-cm6 .cm-content { color:var(--wx-text); font-size:16px; line-height:1.9; caret-color:var(--wx-text); }
+[data-wechat-layout] .markdown-source-view.mod-cm6 .cm-line { color:var(--wx-text); line-height:1.9; letter-spacing:0.3px; }
+[data-wechat-layout] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-2 { color:var(--wx-accent2); border-left:3px solid var(--wx-accent); padding-left:12px; margin-top:28px; margin-bottom:12px; font-size:19px; font-weight:bold; line-height:1.45; }
+[data-wechat-layout="blue"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-2 { background:#eaf6ff; border-left:5px solid #1683ff; border-right:4px solid #06b6d4; padding:10px 14px; }
+[data-wechat-layout] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-3 { color:var(--wx-accent2); font-size:17px; font-weight:bold; }
+[data-wechat-layout] .markdown-source-view.mod-cm6 .cm-quote { color:var(--wx-text); }
+[data-wechat-layout] .markdown-source-view.mod-cm6 .internal-embed img,
+[data-wechat-layout] .markdown-preview-view img { max-width:100%; height:auto; }
+[data-wechat-layout] .inline-title { color:var(--wx-title); }
+[data-wechat-layout="huashu"] .markdown-source-view,
+[data-wechat-layout="huashu"] .markdown-preview-view { background:linear-gradient(180deg,#fffefb 0%,#fcfaf6 42%,#faf6ee 100%); }
+[data-wechat-layout="tech"] .markdown-source-view,
+[data-wechat-layout="tech"] .markdown-preview-view { background:#eef3f8; }
+
+[data-wechat-layout="tech"] .markdown-preview-sizer { background:#fff; }
+[data-wechat-layout="qbit"] .markdown-preview-view p { font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;line-height:32px;letter-spacing:1px;word-spacing:1px;margin:20px 16px;color:#000; }
+[data-wechat-layout="qbit"] .markdown-preview-view h2 { font-family:system-ui,"PingFang SC",STHeiti,sans-serif;font-size:20px;line-height:30px;letter-spacing:1px;color:#3e3e3e;margin:40px 0;padding:0 0 0 15px;border-left:6px solid #00997f; }
+[data-wechat-layout="qbit"] .markdown-preview-view strong,[data-wechat-layout="qbit"] .cm-strong { color:#00997f;font-weight:700; }
+[data-wechat-layout="qbit"] .markdown-source-view.mod-cm6 .cm-content,
+[data-wechat-layout="qbit"] .markdown-source-view.mod-cm6 .cm-line { font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;line-height:32px;letter-spacing:1px;word-spacing:1px; }
+[data-wechat-layout="qbit"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-2 { font-family:system-ui,"PingFang SC",STHeiti,sans-serif;font-size:20px;line-height:30px;color:#3e3e3e;letter-spacing:1px;padding-left:15px;border-left:6px solid #00997f; }
+
+
+/* 逐篇背景色覆盖主题自身背景，编辑和阅读视图一致。 */
+[data-wechat-layout][data-wechat-background="custom"] .markdown-source-view,
+[data-wechat-layout][data-wechat-background="custom"] .markdown-preview-view,
+[data-wechat-layout][data-wechat-background="custom"] .markdown-preview-sizer { background:var(--wx-custom-bg); }
