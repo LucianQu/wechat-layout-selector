@@ -67,3 +67,15 @@
 [data-wechat-layout="purple"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-2 { color:#261538;border:0;padding-left:0;font-size:24px;line-height:1.4;margin-top:36px;margin-bottom:22px; }
 [data-wechat-layout="purple"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-3 { color:#6423b5;font-size:20px;line-height:1.4;margin-top:38px;margin-bottom:20px; }
 [data-wechat-layout="purple"] .cm-strong { color:#261538;border-bottom:4px solid #e4d5ff; }
+
+/* 墨韵宋体：按参考截图近似设计。 */
+[data-wechat-layout="serif"] { --wx-text:#3e3e3e; --wx-title:#333; --wx-accent:#333; --wx-accent2:#333; --wx-bg:#fff; --wx-quote:#f7f7f7; }
+[data-wechat-layout="serif"] .markdown-preview-view p { font-family:"Songti SC",SimSun,"Noto Serif CJK SC",serif;font-size:16px;line-height:2;letter-spacing:1px;color:#3e3e3e;margin:0 0 30px; }
+[data-wechat-layout="serif"] .markdown-preview-view h2 { font-family:"Songti SC",SimSun,serif;font-size:22px;text-align:center;border:0;padding:0;margin:55px 0 42px;color:#333; }
+[data-wechat-layout="serif"] .markdown-preview-view h2::after { content:"";display:block;width:140px;max-width:80%;border-bottom:2px solid #333;margin:16px auto 0; }
+[data-wechat-layout="serif"] .markdown-preview-view h3 { font-family:"Songti SC",SimSun,serif;font-size:19px;line-height:1.4;color:#333;margin:42px 0 26px;padding:0 0 2px 12px;border-left:5px solid #333;border-bottom:1px dashed #333; }
+[data-wechat-layout="serif"] .markdown-source-view.mod-cm6 .cm-content,
+[data-wechat-layout="serif"] .markdown-source-view.mod-cm6 .cm-line { font-family:"Songti SC",SimSun,serif;font-size:16px;line-height:2;letter-spacing:1px;color:#3e3e3e; }
+[data-wechat-layout="serif"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-2 { font-size:22px;line-height:1.5;text-align:center;color:#333;border:0;padding:0;margin:55px 0 42px; }
+[data-wechat-layout="serif"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-2::after { content:"";display:block;width:140px;max-width:80%;border-bottom:2px solid #333;margin:16px auto 0; }
+[data-wechat-layout="serif"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-3 { font-size:19px;line-height:1.4;color:#333;margin:42px 0 26px;padding:0 0 2px 12px;border-left:5px solid #333;border-bottom:1px dashed #333; }

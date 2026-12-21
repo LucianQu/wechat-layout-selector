@@ -7,7 +7,7 @@
 [开始安装](#安装) · [三分钟上手](#三分钟上手) · [功能与效果](#功能与效果) · [图文教程](#详细使用方法) · [常见问题](#常见问题)
 
 ![Obsidian](https://img.shields.io/badge/Obsidian-桌面版-7656D8?logo=obsidian&logoColor=white)
-![Version](https://img.shields.io/badge/版本-1.0.7-008F7A)
+![Version](https://img.shields.io/badge/版本-1.0.8-008F7A)
 ![License](https://img.shields.io/badge/License-MIT-345B82)
 
 
@@ -47,7 +47,7 @@
 
 ## 功能一览
 
-- 当前可选排版：清新青绿、简洁中性、紫韵科技（根据截图近似还原）。
+- 当前可选排版：清新青绿、简洁中性、紫韵科技和墨韵宋体（后两套根据截图近似还原）。
 - 逐篇设置文章背景，提供纯白、暖白、浅米色、浅灰、淡绿、淡蓝、淡粉、淡紫及模板默认背景。
 - 给选中的文字设置文字颜色、文字背景色或青绿色虚线下划线。
 - 以手机宽度或桌面宽度预览，复制带内联样式的 HTML。
