@@ -1,6 +1,7 @@
-Add-Type -AssemblyName System.Drawing
+﻿Add-Type -AssemblyName System.Drawing
 $root=(Resolve-Path 'docs/screenshots').Path
 $marks=@{
+ 'layout.png'=@(@(18,96,530,35),@(18,364,530,32));
  'background.png'=@(@(18,213,530,31),@(18,97,530,32));
  'text-color.png'=@(@(18,142,530,32),@(18,460,530,32));
  'preview.png'=,(15,92,286,42)
