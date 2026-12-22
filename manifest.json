@@ -1,7 +1,7 @@
 {
   "id": "wechat-layout-selector",
   "name": "公众号排版选择器",
-  "version": "1.0.9",
+  "version": "1.1.0",
   "minAppVersion": "1.6.3",
   "description": "为每篇文章选择公众号排版，并与 Copy document as HTML 配合使用。",
   "author": "Local",

@@ -2,10 +2,10 @@ const {Plugin, Modal, Notice, MarkdownView, MarkdownRenderer} = require('obsidia
 
 // 配色和结构来自本机 wechat-mp-ops 的四套主题及 qu-xinwen 的蓝色预览。
 const THEMES = {
-  qbit: {name:'清新青绿', text:'#000000', title:'#3e3e3e', accent:'#00997f', accent2:'#3e3e3e', bg:'#ffffff', inner:'#ffffff', quote:'#f8f8f8', quoteBorder:'#00997f', mark:'#e4f5ef', markText:'#00997f', pad:'0', line:'2', qbit:true},
-  serif: {name:'墨韵宋体', text:'#3e3e3e', title:'#333333', accent:'#333333', accent2:'#333333', bg:'#ffffff', inner:'#ffffff', quote:'#f7f7f7', quoteBorder:'#555555', mark:'#ededed', markText:'#333333', pad:'0 8px 24px', line:'2', serif:true},
-  purple: {name:'紫韵科技', text:'#515f7e', title:'#261538', accent:'#6423b5', accent2:'#261538', bg:'#ffffff', inner:'#ffffff', quote:'#f7f3fc', quoteBorder:'#8c5cff', mark:'#e7d8ff', markText:'#261538', pad:'0 8px 24px', line:'2', purple:true},
-  neutral: {name:'简洁中性（排版助手）', text:'#333333', title:'#222222', accent:'#555555', accent2:'#333333', bg:'#ffffff', inner:'#ffffff', quote:'#f7f7f7', quoteBorder:'#bbbbbb', mark:'#fff3bf', markText:'#333333', line:'1.85'},
+  qbit: {name:'清新青绿', text:'#000000', title:'#3e3e3e', accent:'#00997f', accent2:'#3e3e3e', bg:'#ffffff', inner:'#ffffff', quote:'#f8f8f8', quoteBorder:'#00997f', mark:'#e4f5ef', markText:'#00997f', pad:'0 16px 24px', line:'2', qbit:true},
+  serif: {name:'墨韵宋体', text:'#3e3e3e', title:'#333333', accent:'#333333', accent2:'#333333', bg:'#ffffff', inner:'#ffffff', quote:'#f7f7f7', quoteBorder:'#555555', mark:'#ededed', markText:'#333333', pad:'0 16px 24px', line:'2', serif:true},
+  purple: {name:'紫韵科技', text:'#515f7e', title:'#261538', accent:'#6423b5', accent2:'#261538', bg:'#ffffff', inner:'#ffffff', quote:'#f7f3fc', quoteBorder:'#8c5cff', mark:'#e7d8ff', markText:'#261538', pad:'0 16px 24px', line:'2', purple:true},
+  neutral: {name:'简洁中性（排版助手）', text:'#333333', title:'#222222', accent:'#555555', accent2:'#333333', bg:'#ffffff', inner:'#ffffff', quote:'#f7f7f7', quoteBorder:'#bbbbbb', mark:'#fff3bf', markText:'#333333', pad:'8px 16px 24px', line:'1.85'},
   huashu: {name:'奶油珊瑚', text:'#3d3429', title:'#2a2218', accent:'#e07a5f', accent2:'#8b5a45', bg:'linear-gradient(180deg,#fffefb 0%,#fcfaf6 42%,#faf6ee 100%)', inner:'transparent', quote:'#fff8f0', quoteBorder:'#ecd4c4', mark:'#ffeede', markText:'#8a4a32', pad:'18px 10px 28px', line:'2.0'},
   tech: {name:'科技蓝', text:'#243240', title:'#0f2a43', accent:'#2563eb', accent2:'#466b52', bg:'#eef3f8', inner:'#ffffff', quote:'#f0f6ff', quoteBorder:'#2563eb', mark:'#e7f0ff', markText:'#1d4ed8'},
   minimal: {name:'极简', text:'#2b2b2b', title:'#111111', accent:'#333333', accent2:'#555555', bg:'#ffffff', inner:'#ffffff', quote:'#f7f7f7', quoteBorder:'#333333', mark:'#fff3bf', markText:'#8a6d00'},
@@ -21,7 +21,7 @@ function applyInline(html, theme, background) {
   style('h1', `font-size:24px;font-weight:bold;color:${t.title};line-height:1.4;margin:0 0 22px;text-align:${t.blue?'center':'left'};`);
   style('h2', t.blue ? `font-size:20px;font-weight:800;color:${t.text};line-height:1.45;margin:30px 0 16px;padding:10px 14px;background:#eaf6ff;border-left:5px solid ${t.accent};border-right:4px solid ${t.accent2};text-align:left;` : `font-size:19px;font-weight:bold;color:${t.accent2};line-height:1.45;margin:36px 0 14px;padding:2px 0 2px 12px;border-left:3px solid ${t.accent};background:transparent;text-align:left;`);
   style('h3,h4,h5,h6', `font-size:17px;font-weight:bold;color:${t.blue?t.accent:t.accent2};line-height:1.5;margin:26px 0 10px;text-align:left;`);
-  style('p', `font-size:16px;line-height:${t.line||'1.9'};color:${t.text};margin:0 0 16px;letter-spacing:0.3px;text-align:left;`);
+  style('p', `font-size:16px;line-height:${t.line||'1.9'};color:${t.text};margin:0 0 16px;letter-spacing:0.3px;text-align:justify;overflow-wrap:break-word;`);
   style('ul,ol', `font-size:16px;line-height:1.9;color:${t.text};padding-left:24px;margin:0 0 18px;text-align:left;`);
   style('li', 'margin:4px 0;');
   style('blockquote', `background:${t.quote};border-left:3px solid ${t.quoteBorder};padding:10px 14px;margin:16px 0;color:${t.text};font-size:15px;line-height:1.75;`);
@@ -33,23 +33,23 @@ function applyInline(html, theme, background) {
   style('table', 'border-collapse:collapse;width:100%;font-size:14px;');
   style('td,th', 'border:1px solid #dddddd;padding:6px;');
   if(t.qbit){
-    style('p', 'font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;line-height:32px;letter-spacing:1px;word-spacing:1px;color:#000;margin:20px 16px;padding:0;text-align:left;overflow-wrap:break-word;');
+    style('p', 'font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;line-height:32px;letter-spacing:1px;word-spacing:1px;color:#000;margin:20px 0;padding:0;text-align:justify;overflow-wrap:break-word;');
     style('h2', 'font-family:system-ui,"PingFang SC",STHeiti,sans-serif;font-size:20px;line-height:30px;letter-spacing:1px;word-spacing:1px;font-weight:700;color:#3e3e3e;margin:40px 0;padding:0;border:0;background:transparent;text-align:left;');
     body.querySelectorAll('h2').forEach(h=>{const span=doc.createElement('span');span.setAttribute('style','display:inline-block;border-left:6px solid #00997f;padding-left:15px;line-height:24px;vertical-align:middle;');while(h.firstChild)span.appendChild(h.firstChild);h.appendChild(span);});
     style('strong,b', 'color:#00997f;font-weight:700;');
     body.querySelectorAll('p').forEach(p=>{if(p.querySelector('img')&&!p.textContent.trim())p.style.textAlign='center';});
   }
   if(t.purple){
-    style('p','font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;line-height:2;letter-spacing:0.3px;color:#515f7e;margin:0 0 28px;text-align:left;');
-    style('h2','font-family:Arial,"Microsoft YaHei",sans-serif;font-size:24px;line-height:1.4;font-weight:700;color:#261538;margin:36px 0 22px;padding:0;border:0;background:transparent;text-align:left;');
+    style('p','font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;line-height:2;letter-spacing:0.3px;color:#515f7e;margin:0 0 28px;text-align:justify;overflow-wrap:break-word;');
+    style('h2','font-family:Arial,"Microsoft YaHei",sans-serif;font-size:20px;line-height:1.4;font-weight:700;color:#261538;margin:36px 0 22px;padding:0;border:0;background:transparent;text-align:left;');
     style('h3,h4,h5,h6','font-family:Arial,"Microsoft YaHei",sans-serif;font-size:20px;line-height:1.4;font-weight:700;color:#6423b5;margin:38px 0 20px;text-align:left;');
     style('strong,b','font-weight:700;color:#261538;border-bottom:4px solid #e4d5ff;');
     body.querySelectorAll('p').forEach(p=>{if(p.querySelector('img')&&!p.textContent.trim())p.style.textAlign='center';});
   }
   if(t.serif){
     const font='"Songti SC",SimSun,"Noto Serif CJK SC",serif';
-    style('p',`font-family:${font};font-size:16px;line-height:2;letter-spacing:1px;color:#3e3e3e;margin:0 0 30px;text-align:left;`);
-    style('h2',`font-family:${font};font-size:22px;line-height:1.5;font-weight:700;color:#333;margin:55px 0 42px;padding:0;border:0;background:transparent;text-align:center;`);
+    style('p',`font-family:${font};font-size:16px;line-height:2;letter-spacing:1px;color:#3e3e3e;margin:0 0 30px;text-align:justify;overflow-wrap:break-word;`);
+    style('h2',`font-family:${font};font-size:20px;line-height:1.5;font-weight:700;color:#333;margin:55px 0 42px;padding:0;border:0;background:transparent;text-align:center;`);
     body.querySelectorAll('h2').forEach(h=>{const span=doc.createElement('span');span.setAttribute('style','display:inline-block;min-width:140px;padding:0 12px 16px;border-bottom:2px solid #333333;');while(h.firstChild)span.appendChild(h.firstChild);h.appendChild(span);});
     style('h3',`font-family:${font};font-size:19px;line-height:1.4;font-weight:700;color:#333;margin:42px 0 26px;padding:0 0 2px 12px;border-left:5px solid #333;border-bottom:1px dashed #333;text-align:left;`);
     body.querySelectorAll('p').forEach(p=>{if(p.querySelector('img')&&!p.textContent.trim())p.style.textAlign='center';});
@@ -102,6 +102,29 @@ class ScrollBoxModal extends Modal {
       if(this.view.file!==this.file||this.editor.getRange(this.from,this.to)!==this.selected){new Notice('选中的内容已变化，请重新选择');this.close();return;}
       this.editor.setSelection(this.from,this.to);insertContentBox(this.editor,true,height);this.close();
     };
+  }
+  onClose(){this.contentEl.empty();}
+}
+
+class ArticleCheck extends Modal {
+  constructor(app,view,plugin){super(app);this.view=view;this.plugin=plugin;this.file=view.file;this.markdown=view.editor.getValue();}
+  async onOpen(){
+    this.titleEl.setText('公众号文章排版检查');
+    this.contentEl.createEl('p',{text:'仅提供写作提示，不修改文章。行数会随手机宽度、文字和字号变化，最终请用手机预览确认。'});
+    const result=this.contentEl.createDiv();const staging=document.createElement('div');
+    try {
+      await MarkdownRenderer.render(this.app,this.markdown,staging,this.file.path,this.plugin);
+      if(this.view.file!==this.file){result.setText('文章已切换，请重新运行检查。');return;}
+      const paras=[...staging.querySelectorAll('p')].filter(p=>!p.closest('pre,blockquote,li,table')&&p.textContent.trim());
+      const long=paras.filter(p=>[...p.textContent.trim()].length>80);
+      const mixed=paras.filter(p=>/https?:\/\//i.test(p.textContent)&&p.textContent.replace(/https?:\/\/\S+/gi,'').trim().length>0);
+      const list=result.createEl('ul');
+      list.createEl('li',{text:`${paras.length} 个普通段落；${long.length} 段超过 80 个字符，建议检查手机上是否过长。80 字只是粗略提示，并非 4 行的准确判定。`});
+      long.slice(0,5).forEach(p=>list.createEl('li',{text:'长段落：'+p.textContent.trim().slice(0,60)+'…'}));
+      if(long.length>5) list.createEl('li',{text:`还有 ${long.length-5} 个长段落，请在正文中检查。`});
+      list.createEl('li',{text:`${mixed.length} 段可能将网址与其他文字写在一起，请按需检查是否独立成段。带文字标签的链接不在此统计中。`});
+      list.createEl('li',{text:'请人工核对图文对应、重点内容、中英文和标点、代码及视频；这些项目无法可靠自动判断。'});
+    } catch(e){result.setText('检查失败：'+e.message);}
   }
   onClose(){this.contentEl.empty();}
 }
@@ -212,12 +235,14 @@ module.exports=class WechatLayout extends Plugin {
       if(/[\r\n]/.test(selected)){new Notice('请分别选择同一段内的文字设置颜色');return;}
       new ColorPicker(this.app,editor,view).open();
     }});
-    this.registerEvent(this.app.workspace.on('active-leaf-change',()=>this.refresh()));
+    this.addCommand({id:'check-article',name:'检查公众号文章排版',callback:()=>this.checkArticle()});
+    this.registerEvent(this.app.workspace.on('active-leaf-change',()=>{this.refresh();this.hookCopy();}));
     this.registerEvent(this.app.workspace.on('layout-change',()=>this.refresh()));
     this.registerEvent(this.app.vault.on('rename',async(file,old)=>{let changed=false;for(const map of [this.data.files,this.data.backgrounds]){if(map[old]){map[file.path]=map[old];delete map[old];changed=true;}}if(changed){await this.saveData(this.data);this.refresh();}}));
     this.app.workspace.onLayoutReady(()=>{this.refresh();this.hookCopy();});
   }
   current(){return this.app.workspace.getActiveViewOfType(MarkdownView);}
+  checkArticle(){const view=this.current();if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}new ArticleCheck(this.app,view,this).open();}
   openPicker(){const view=this.current();if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}new Picker(this.app,this,view).open();}
   openBackgroundPicker(){const view=this.current();if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}if(!this.data.files[view.file.path]){new Notice('请先为当前文章选择排版');return;}new BackgroundPicker(this.app,this,view).open();}
   async chooseBackground(view,color,name){if(!view.file)return;if(color)this.data.backgrounds[view.file.path]=color;else delete this.data.backgrounds[view.file.path];await this.saveData(this.data);this.refresh();new Notice('文章背景：'+name);}

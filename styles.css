@@ -14,7 +14,7 @@
 [data-wechat-layout="baokuan"] { --wx-text:#2c2c2c; --wx-title:#1a1a1a; --wx-accent:#e63946; --wx-accent2:#1d3557; --wx-bg:#ffffff; --wx-quote:#fafafa; }
 [data-wechat-layout="blue"] { --wx-text:#102235; --wx-title:#102235; --wx-accent:#1683ff; --wx-accent2:#06b6d4; --wx-bg:#ffffff; --wx-quote:#f4fbff; }
 [data-wechat-layout] .markdown-preview-view, [data-wechat-layout] .markdown-source-view { background:var(--wx-bg); color:var(--wx-text); }
-[data-wechat-layout] .markdown-preview-view p { font-size:16px; line-height:1.9; color:var(--wx-text); text-align:left; }
+[data-wechat-layout] .markdown-preview-view p { font-size:16px; line-height:1.9; color:var(--wx-text); text-align:justify; }
 [data-wechat-layout] .markdown-preview-view h1 { color:var(--wx-title); }
 [data-wechat-layout] .markdown-preview-view h2 { color:var(--wx-accent2); border-left:3px solid var(--wx-accent); padding-left:12px; }
 [data-wechat-layout="blue"] .markdown-preview-view h2 { background:#eaf6ff; border-left:5px solid #1683ff; border-right:4px solid #06b6d4; padding:10px 14px; }
@@ -43,7 +43,7 @@
 [data-wechat-layout="tech"] .markdown-preview-view { background:#eef3f8; }
 
 [data-wechat-layout="tech"] .markdown-preview-sizer { background:#fff; }
-[data-wechat-layout="qbit"] .markdown-preview-view p { font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;line-height:32px;letter-spacing:1px;word-spacing:1px;margin:20px 16px;color:#000; }
+[data-wechat-layout="qbit"] .markdown-preview-view p { font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;line-height:32px;letter-spacing:1px;word-spacing:1px;margin:20px 16px;color:#000;text-align:justify; }
 [data-wechat-layout="qbit"] .markdown-preview-view h2 { font-family:system-ui,"PingFang SC",STHeiti,sans-serif;font-size:20px;line-height:30px;letter-spacing:1px;color:#3e3e3e;margin:40px 0;padding:0 0 0 21px;border:0;background-image:linear-gradient(#00997f,#00997f);background-repeat:no-repeat;background-size:6px 24px;background-position:left center; }
 [data-wechat-layout="qbit"] .markdown-preview-view strong,[data-wechat-layout="qbit"] .cm-strong { color:#00997f;font-weight:700; }
 [data-wechat-layout="qbit"] .markdown-source-view.mod-cm6 .cm-content,
@@ -58,25 +58,25 @@
 
 /* 紫韵科技：根据用户提供的文章截图近似还原。 */
 [data-wechat-layout="purple"] { --wx-text:#515f7e; --wx-title:#261538; --wx-accent:#6423b5; --wx-accent2:#261538; --wx-bg:#ffffff; --wx-quote:#f7f3fc; }
-[data-wechat-layout="purple"] .markdown-preview-view p { font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;line-height:2;letter-spacing:0.3px;color:#515f7e;margin:0 0 28px; }
-[data-wechat-layout="purple"] .markdown-preview-view h2 { border:0;padding:0;color:#261538;font-size:24px;line-height:1.4;margin:36px 0 22px; }
+[data-wechat-layout="purple"] .markdown-preview-view p { font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;line-height:2;letter-spacing:0.3px;color:#515f7e;margin:0 16px 28px;text-align:justify; }
+[data-wechat-layout="purple"] .markdown-preview-view h2 { border:0;padding:0;color:#261538;font-size:20px;line-height:1.4;margin:36px 0 22px; }
 [data-wechat-layout="purple"] .markdown-preview-view h3 { color:#6423b5;font-size:20px;line-height:1.4;margin:38px 0 20px; }
 [data-wechat-layout="purple"] .markdown-preview-view strong { color:#261538;border-bottom:4px solid #e4d5ff; }
 [data-wechat-layout="purple"] .markdown-source-view.mod-cm6 .cm-content,
 [data-wechat-layout="purple"] .markdown-source-view.mod-cm6 .cm-line { font-family:Arial,"Microsoft YaHei",sans-serif;color:#515f7e;font-size:16px;line-height:2;letter-spacing:0.3px; }
-[data-wechat-layout="purple"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-2 { color:#261538;border:0;padding-left:0;font-size:24px;line-height:1.4;margin-top:36px;margin-bottom:22px; }
+[data-wechat-layout="purple"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-2 { color:#261538;border:0;padding-left:0;font-size:20px;line-height:1.4;margin-top:36px;margin-bottom:22px; }
 [data-wechat-layout="purple"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-3 { color:#6423b5;font-size:20px;line-height:1.4;margin-top:38px;margin-bottom:20px; }
 [data-wechat-layout="purple"] .cm-strong { color:#261538;border-bottom:4px solid #e4d5ff; }
 
 /* 墨韵宋体：按参考截图近似设计。 */
 [data-wechat-layout="serif"] { --wx-text:#3e3e3e; --wx-title:#333; --wx-accent:#333; --wx-accent2:#333; --wx-bg:#fff; --wx-quote:#f7f7f7; }
-[data-wechat-layout="serif"] .markdown-preview-view p { font-family:"Songti SC",SimSun,"Noto Serif CJK SC",serif;font-size:16px;line-height:2;letter-spacing:1px;color:#3e3e3e;margin:0 0 30px; }
-[data-wechat-layout="serif"] .markdown-preview-view h2 { font-family:"Songti SC",SimSun,serif;font-size:22px;text-align:center;border:0;padding:0;margin:55px 0 42px;color:#333; }
+[data-wechat-layout="serif"] .markdown-preview-view p { font-family:"Songti SC",SimSun,"Noto Serif CJK SC",serif;font-size:16px;line-height:2;letter-spacing:1px;color:#3e3e3e;margin:0 16px 30px;text-align:justify; }
+[data-wechat-layout="serif"] .markdown-preview-view h2 { font-family:"Songti SC",SimSun,serif;font-size:20px;text-align:center;border:0;padding:0;margin:55px 0 42px;color:#333; }
 [data-wechat-layout="serif"] .markdown-preview-view h2::after { content:"";display:block;width:140px;max-width:80%;border-bottom:2px solid #333;margin:16px auto 0; }
 [data-wechat-layout="serif"] .markdown-preview-view h3 { font-family:"Songti SC",SimSun,serif;font-size:19px;line-height:1.4;color:#333;margin:42px 0 26px;padding:0 0 2px 12px;border-left:5px solid #333;border-bottom:1px dashed #333; }
 [data-wechat-layout="serif"] .markdown-source-view.mod-cm6 .cm-content,
 [data-wechat-layout="serif"] .markdown-source-view.mod-cm6 .cm-line { font-family:"Songti SC",SimSun,serif;font-size:16px;line-height:2;letter-spacing:1px;color:#3e3e3e; }
-[data-wechat-layout="serif"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-2 { font-size:22px;line-height:1.5;text-align:center;color:#333;border:0;padding:0;margin:55px 0 42px; }
+[data-wechat-layout="serif"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-2 { font-size:20px;line-height:1.5;text-align:center;color:#333;border:0;padding:0;margin:55px 0 42px; }
 [data-wechat-layout="serif"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-2::after { content:"";display:block;width:140px;max-width:80%;border-bottom:2px solid #333;margin:16px auto 0; }
 [data-wechat-layout="serif"] .markdown-source-view.mod-cm6 .cm-line.HyperMD-header-3 { font-size:19px;line-height:1.4;color:#333;margin:42px 0 26px;padding:0 0 2px 12px;border-left:5px solid #333;border-bottom:1px dashed #333; }
 
@@ -87,3 +87,6 @@
 [data-wechat-layout] span[style*="border-bottom: 2px dashed #00997f"],
 [data-wechat-layout] span[style*="border-bottom:3px dashed #00997f"],
 [data-wechat-layout] span[style*="border-bottom: 3px dashed #00997f"] { border-bottom-width:1.5px !important; }
+
+/* 编辑状态的正文两端对齐；标题及代码等保留各自排版。 */
+[data-wechat-layout] .markdown-source-view.mod-cm6 .cm-line:not([class*="HyperMD-"]) { text-align:justify; }
