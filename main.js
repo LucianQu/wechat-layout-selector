@@ -34,7 +34,8 @@ function applyInline(html, theme, background) {
   style('td,th', 'border:1px solid #dddddd;padding:6px;');
   if(t.qbit){
     style('p', 'font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;line-height:32px;letter-spacing:1px;word-spacing:1px;color:#000;margin:20px 16px;padding:0;text-align:left;overflow-wrap:break-word;');
-    style('h2', 'font-family:system-ui,"PingFang SC",STHeiti,sans-serif;font-size:20px;line-height:30px;letter-spacing:1px;word-spacing:1px;font-weight:700;color:#3e3e3e;margin:40px 0;padding:0 0 0 15px;border:0;border-left:6px solid #00997f;background:transparent;text-align:left;');
+    style('h2', 'font-family:system-ui,"PingFang SC",STHeiti,sans-serif;font-size:20px;line-height:30px;letter-spacing:1px;word-spacing:1px;font-weight:700;color:#3e3e3e;margin:40px 0;padding:0;border:0;background:transparent;text-align:left;');
+    body.querySelectorAll('h2').forEach(h=>{const span=doc.createElement('span');span.setAttribute('style','display:inline-block;border-left:6px solid #00997f;padding-left:15px;line-height:24px;vertical-align:middle;');while(h.firstChild)span.appendChild(h.firstChild);h.appendChild(span);});
     style('strong,b', 'color:#00997f;font-weight:700;');
     body.querySelectorAll('p').forEach(p=>{if(p.querySelector('img')&&!p.textContent.trim())p.style.textAlign='center';});
   }
