@@ -90,3 +90,17 @@
 
 /* 编辑状态的正文两端对齐；标题及代码等保留各自排版。 */
 [data-wechat-layout] .markdown-source-view.mod-cm6 .cm-line:not([class*="HyperMD-"]) { text-align:justify; }
+
+/* 图片：编辑与阅读视图里默认居中、圆角；导出时由 applyInline 生成完整卡片与并排行。 */
+[data-wechat-layout] .markdown-preview-view .image-embed,
+[data-wechat-layout] .markdown-source-view.mod-cm6 .image-embed { display:block; margin-left:auto; margin-right:auto; text-align:center; }
+[data-wechat-layout] .markdown-preview-view .image-embed img,
+[data-wechat-layout] .markdown-source-view.mod-cm6 .image-embed img { display:block; margin-left:auto; margin-right:auto; border-radius:8px; }
+
+/* 图片排版设置弹窗 */
+.wechat-image-modal .modal-content { max-height:78vh; overflow-y:auto; }
+.wechat-image-options { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 4px; }
+.wechat-image-options .wechat-layout-choice { display:inline-block; width:auto; margin:0; padding:6px 12px; }
+.wechat-layout-choice.is-active { border-color:var(--interactive-accent); background:var(--interactive-accent); color:var(--text-on-accent); }
+.wechat-image-hint { color:var(--text-muted); font-size:13px; margin:4px 0 14px; }
+.wechat-image-list { max-height:42vh; overflow-y:auto; border-top:1px solid var(--background-modifier-border); padding-top:6px; }

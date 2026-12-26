@@ -1,4 +1,4 @@
-const {Plugin, Modal, Notice, MarkdownView, MarkdownRenderer} = require('obsidian');
+const {Plugin, Modal, Notice, MarkdownView, MarkdownRenderer, PluginSettingTab, Setting} = require('obsidian');
 
 // 配色和结构来自本机 wechat-mp-ops 的四套主题及 qu-xinwen 的蓝色预览。
 const THEMES = {
@@ -13,7 +13,153 @@ const THEMES = {
   blue: {name:'排版台蓝色', text:'#102235', title:'#102235', accent:'#1683ff', accent2:'#06b6d4', bg:'#ffffff', inner:'#ffffff', quote:'#f4fbff', quoteBorder:'#1683ff', mark:'#fff2a8', markText:'#102235', blue:true}
 };
 
-function applyInline(html, theme, background) {
+// 图片排版：默认设置与可选样式。
+const IMAGE_DEFAULTS = {perRow:1, frame:'cream', caption:true};
+const IMAGE_FRAMES = {
+  cream: {name:'奶油卡片（参考文章同款）'},
+  theme: {name:'主题浅底卡片'},
+  line: {name:'仅细边框'},
+  none: {name:'无边框'}
+};
+const THEME_FRAME = {
+  qbit:{bg:'#F0FAF7', border:'#C6E9DF', cap:'#7E9C94'},
+  neutral:{bg:'#F8F8F8', border:'#E3E3E3', cap:'#8C8C8C'},
+  purple:{bg:'#F7F3FC', border:'#E3D5F7', cap:'#8E82A6'},
+  serif:{bg:'#FAF8F2', border:'#E4DCCB', cap:'#998F7E'},
+  huashu:{bg:'#FFF8F0', border:'#ECD4C4', cap:'#A6917F'},
+  tech:{bg:'#F1F6FC', border:'#D3E3F5', cap:'#8494A6'},
+  minimal:{bg:'#F7F7F7', border:'#E2E2E2', cap:'#8E8E8E'},
+  baokuan:{bg:'#F7F7F7', border:'#E4E4E4', cap:'#8E8E8E'},
+  blue:{bg:'#F4FBFF', border:'#CFE6F7', cap:'#7D94A8'}
+};
+
+function resolveImageFrame(themeKey, name) {
+  if (name === 'theme') {
+    const f = THEME_FRAME[themeKey] || THEME_FRAME.neutral;
+    return {bg:f.bg, border:'1px solid ' + f.border, cap:f.cap};
+  }
+  if (name === 'line') return {bg:'#FFFFFF', border:'1px solid #DDD7CC', cap:'#948E82'};
+  if (name === 'none') return {bg:'transparent', border:'none', cap:'#8C8C8C'};
+  // cream：参考文章中的奶油底圆角卡片（文章原样式只有背景，这里按需求补上一圈浅描边）。
+  return {bg:'#FFF8EC', border:'1px solid #F1DFC5', cap:'#A89F94'};
+}
+
+// 图注取图片的 alt 文字；只有文件名（如 p1.png、Pasted image 2026….png）不算图注。
+function imageCaptionOf(img) {
+  let alt = (img.getAttribute('alt') || '').trim();
+  if (!alt && img.parentElement) alt = (img.parentElement.getAttribute('alt') || '').trim();
+  if (!alt) return '';
+  if (/\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(alt)) return '';
+  if (/^Pasted image \d+/i.test(alt)) return '';
+  return alt;
+}
+
+function buildImageRow(doc, items, cols, opts, themeKey) {
+  const single = cols === 1;
+  const width = single ? 100 : (cols === 2 ? 48.6 : 32.2);
+  const f = resolveImageFrame(themeKey, opts.frame);
+  const framed = opts.frame !== 'none';
+  const pad = framed ? (single ? '10px 10px 12px' : '6px 6px 6px') : '0';
+  const radius = framed ? (single ? '14px' : '10px') : '0';
+  const imgRadius = single ? '8px' : '6px';
+
+  const row = doc.createElement('section');
+  row.setAttribute('style', `margin:${single ? '8px 0 24px' : '4px 0 14px'};text-align:center;font-size:0;line-height:0;`);
+
+  for (const item of items) {
+    const col = doc.createElement('section');
+    col.setAttribute('style', single
+      ? 'display:block;width:100%;margin:0;text-align:center;font-size:0;line-height:0;'
+      : `display:inline-block;width:${width}%;vertical-align:top;margin:0 0.5% 10px;text-align:center;font-size:0;line-height:0;`);
+
+    const card = doc.createElement('section');
+    card.setAttribute('style', `background:${f.bg};border:${f.border};border-radius:${radius};padding:${pad};text-align:center;line-height:normal;`);
+
+    const img = doc.createElement('img');
+    img.setAttribute('src', item.src);
+    if (item.alt) img.setAttribute('alt', item.alt);
+    img.setAttribute('style', `width:100%;max-width:100%;height:auto;display:block;margin:0 auto;border-radius:${imgRadius};`);
+    card.appendChild(img);
+
+    if (opts.caption !== false && item.caption) {
+      const p = doc.createElement('p');
+      p.setAttribute('style', `margin:${single ? '10px 0 0' : '6px 0 0'};font-size:${single ? '13px' : '12px'};line-height:1.55;color:${f.cap};text-align:center;letter-spacing:0;font-weight:normal;word-break:break-word;`);
+      p.textContent = item.caption;
+      card.appendChild(p);
+    }
+
+    col.appendChild(card);
+    row.appendChild(col);
+  }
+  return row;
+}
+
+// 把连续的“仅含图片”的段落按每行张数重排成并排卡片，并为每张图片加居中卡片与图注。
+function layoutImages(doc, body, options, themeKey) {
+  const opts = Object.assign({}, IMAGE_DEFAULTS, options || {});
+  const perRow = Math.min(3, Math.max(1, parseInt(opts.perRow, 10) || 1));
+
+  const isImageOnlyBlock = el => {
+    if (!el.querySelector('img')) return false;
+    if (el.textContent.replace(/\s+/g, '') !== '') return false;
+    return true;
+  };
+  const candidates = [];
+  body.querySelectorAll('p,figure').forEach(el => {
+    if (!isImageOnlyBlock(el)) return;
+    if ([...el.querySelectorAll('p,figure')].some(d => isImageOnlyBlock(d))) return;
+    candidates.push(el);
+  });
+  if (!candidates.length) return;
+
+  const nextAfter = (el) => {
+    let n = el;
+    while (n && n !== body) {
+      if (n.nextElementSibling) return n.nextElementSibling;
+      n = n.parentElement;
+    }
+    return null;
+  };
+  const adjacent = (a, b) => {
+    const n = nextAfter(a);
+    return !!n && (n === b || n.contains(b));
+  };
+
+  const groups = [];
+  let current = [];
+  let prev = null;
+  for (const el of candidates) {
+    if (prev && adjacent(prev, el)) current.push(el);
+    else { if (current.length) groups.push(current); current = [el]; }
+    prev = el;
+  }
+  if (current.length) groups.push(current);
+
+  for (const group of groups) {
+    const items = [];
+    for (const block of group) {
+      block.querySelectorAll('img').forEach(img => {
+        items.push({
+          src: img.getAttribute('src') || '',
+          alt: img.getAttribute('alt') || '',
+          caption: imageCaptionOf(img)
+        });
+      });
+    }
+    if (!items.length) continue;
+    const cols = Math.min(perRow, items.length);
+    const anchor = group[0];
+    const parent = anchor.parentNode;
+    if (!parent) continue;
+    for (let i = 0; i < items.length; i += cols) {
+      const row = buildImageRow(doc, items.slice(i, i + cols), cols, opts, themeKey);
+      parent.insertBefore(row, anchor);
+    }
+    group.forEach(block => block.remove());
+  }
+}
+
+function applyInline(html, theme, background, imageOptions) {
   const t = THEMES[theme]; if (!t) return html;
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const body = doc.body;
@@ -56,6 +202,8 @@ function applyInline(html, theme, background) {
   }
   // 已有的插件虚线也按新的细线输出，不改动文章原文。
   body.querySelectorAll('span[style]').forEach(el=>{const v=el.style.borderBottom;if(/(?:1|2|3)px/.test(v)&&/dashed/.test(v)&&/(#00997f|rgb\(0,\s*153,\s*127\))/i.test(v))el.style.borderBottom='1.5px dashed #00997f';});
+  // 图片统一按“居中卡片 + 图注 + 每行 N 张并排”重排。
+  layoutImages(doc, body, imageOptions, theme);
   const outer=doc.createElement('section'); outer.setAttribute('style',`background:${background||t.bg};padding:0;font-size:16px;color:${t.text};max-width:100%;text-align:left;`);
   const inner=doc.createElement('section'); inner.setAttribute('style',`background:${background||t.inner};padding:${t.pad||'8px 14px 24px'};border:none;`);
   while(body.firstChild) inner.appendChild(body.firstChild); outer.appendChild(inner);
@@ -141,7 +289,7 @@ class Preview extends Modal {
     phone.onclick=()=>panel.addClass('is-mobile'); desktop.onclick=()=>panel.removeClass('is-mobile');
     copy.onclick=()=>this.plugin.copyView(this.view);
     const staging=document.createElement('div');
-    try { await MarkdownRenderer.render(this.app,this.view.editor.getValue(),staging,this.view.file.path,this.plugin); panel.innerHTML=applyInline(staging.innerHTML,this.key,this.plugin.data.backgrounds[this.view.file.path]); }
+    try { await MarkdownRenderer.render(this.app,this.view.editor.getValue(),staging,this.view.file.path,this.plugin); panel.innerHTML=applyInline(staging.innerHTML,this.key,this.plugin.data.backgrounds[this.view.file.path],this.plugin.imageOptions(this.view.file.path)); }
     catch(error){panel.setText('预览生成失败：'+error.message);}
   }
   onClose(){this.contentEl.empty();}
@@ -158,6 +306,8 @@ class Picker extends Modal {
     }
     const background=this.contentEl.createEl('button',{text:'选择当前文章背景色',cls:'wechat-layout-choice'});
     background.onclick=()=>{this.close();new BackgroundPicker(this.app,this.plugin,this.view).open();};
+    const images=this.contentEl.createEl('button',{text:'设置当前文章图片排版（边框 · 图注 · 每行张数）',cls:'wechat-layout-choice'});
+    images.onclick=()=>{this.close();new ImageLayoutModal(this.app,this.plugin,this.view).open();};
     const reset=this.contentEl.createEl('button',{text:'取消当前文章排版',cls:'wechat-layout-choice'});
     reset.onclick=async()=>{await this.plugin.choose(this.view,null);this.close();};
   }
@@ -175,6 +325,79 @@ class BackgroundPicker extends Modal {
       if(color){button.style.backgroundColor=color;button.style.color='#222';button.style.borderLeft='6px solid '+color;}
       button.onclick=async()=>{if(this.view.file!==this.file){new Notice('文章已切换，请重新选择');this.close();return;}await this.plugin.chooseBackground(this.view,color,name);this.close();};
     }
+  }
+  onClose(){this.contentEl.empty();}
+}
+
+class ImageLayoutModal extends Modal {
+  constructor(app,plugin,view){super(app);this.plugin=plugin;this.view=view;this.file=view.file;}
+  onOpen(){
+    this.titleEl.setText('图片排版设置 · 当前文章');
+    this.modalEl.addClass('wechat-image-modal');
+    const old=this.plugin.imageOptions(this.file.path);
+    this.state={perRow:Number(old.perRow)||1, frame:old.frame||'cream', caption:old.caption!==false};
+    this.contentEl.createEl('p',{text:'只作用于当前文章。预览和复制 HTML 时，图片会自动居中、加边框；图注写在图片的说明文字里。'});
+    const group=(title,items,key,describe)=>{
+      this.contentEl.createEl('h3',{text:title});
+      const wrap=this.contentEl.createDiv({cls:'wechat-image-options'});
+      items.forEach(([value,label])=>{
+        const b=wrap.createEl('button',{text:label,cls:'wechat-layout-choice'});
+        if(this.state[key]===value)b.addClass('is-active');
+        b.onclick=()=>{this.state[key]=value;wrap.querySelectorAll('button').forEach(x=>x.removeClass('is-active'));b.addClass('is-active');};
+      });
+      if(describe)this.contentEl.createEl('p',{text:describe,cls:'wechat-image-hint'});
+    };
+    group('每行图片数',[[1,'1 张（通栏）'],[2,'2 张并排'],[3,'3 张并排']],'perRow','连续放在一起的多张图片会自动按这个张数并排；中间隔着文字的单张图片保持通栏居中。');
+    group('图片边框',[['cream','奶油卡片（参考文章同款）'],['theme','主题浅底卡片'],['line','仅细边框'],['none','无边框']],'frame','奶油卡片为参考文章中的浅米色圆角底卡，并补了一圈浅描边。');
+    group('图注',[[true,'显示图注'],[false,'不显示图注']],'caption','图注取自图片的说明文字：![[图片.png|这里写图注]] 或 ![这里写图注](图片路径)。写成文件名时不会显示图注。');
+    const save=this.contentEl.createEl('button',{text:'保存到当前文章',cls:'mod-cta'});
+    save.style.marginTop='14px';
+    save.onclick=async()=>{
+      if(this.view.file!==this.file){new Notice('文章已切换，请重新打开设置');this.close();return;}
+      await this.plugin.setImageOptions(this.view,Object.assign({},this.state));this.close();
+    };
+  }
+  onClose(){this.contentEl.empty();}
+}
+
+const IMAGE_EXTS=/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
+class InsertImageModal extends Modal {
+  constructor(app,plugin,editor,view){super(app);this.plugin=plugin;this.editor=editor;this.view=view;this.file=view.file;}
+  onOpen(){
+    this.titleEl.setText('插入图片（居中 · 带边框 · 可写图注）');
+    this.contentEl.createEl('p',{text:'选择仓库里的图片并填写图注；插入后会自动居中、加边框，图注显示在图片下方。'});
+    const capLabel=this.contentEl.createEl('label',{text:'图片说明（可留空）：'});
+    const capInput=capLabel.createEl('input',{type:'text',placeholder:'例如：销售流程的八个阶段'});
+    capInput.style.cssText='display:block;width:100%;margin:6px 0 12px;';
+    const search=this.contentEl.createEl('input',{type:'search',placeholder:'搜索图片文件名…'});
+    search.style.cssText='display:block;width:100%;margin:0 0 8px;';
+    const list=this.contentEl.createDiv({cls:'wechat-image-list'});
+    const files=this.app.vault.getFiles().filter(f=>IMAGE_EXTS.test(f.name)).sort((a,b)=>(b.stat&&b.stat.mtime||0)-(a.stat&&a.stat.mtime||0));
+    const render=()=>{
+      list.empty();
+      const q=search.value.trim().toLowerCase();
+      const shown=files.filter(f=>!q||f.path.toLowerCase().includes(q)).slice(0,40);
+      if(!files.length){list.createEl('p',{text:'仓库里还没有图片文件。'});return;}
+      if(!shown.length){list.createEl('p',{text:'没有匹配的图片。'});return;}
+      shown.forEach(f=>{
+        const b=list.createEl('button',{text:f.path,cls:'wechat-layout-choice'});
+        b.onclick=()=>this.insert(f,capInput.value);
+      });
+    };
+    search.oninput=render;
+    render();
+  }
+  insert(file,caption){
+    const link=(this.app.metadataCache.fileToLinktext?this.app.metadataCache.fileToLinktext(file,this.view.file.path,false):file.name)||file.name;
+    const cap=String(caption||'').trim().replace(/[\r\n]+/g,' ').replace(/\|/g,'｜').replace(/\]\]/g,'] ]');
+    const md=cap?`![[${link}|${cap}]]`:`![[${link}]]`;
+    const editor=this.editor;
+    const from=editor.getCursor('from'), to=editor.getCursor('to');
+    const line=editor.getLine(from.line)||'';
+    const prefix=line.slice(0,from.ch).trim()?'\n':'';
+    editor.replaceRange(prefix+md+'\n',from,to);
+    new Notice('已插入图片'+(cap?'（图注会显示在图片下方）':'（未填写图注，可在源码里给图片加说明文字）'));
+    this.close();
   }
   onClose(){this.contentEl.empty();}
 }
@@ -218,13 +441,33 @@ class ColorPicker extends Modal {
   onClose(){this.contentEl.empty();}
 }
 
+class ImageLayoutSettingTab extends PluginSettingTab {
+  constructor(app,plugin){super(app,plugin);this.plugin=plugin;}
+  display(){
+    const {containerEl}=this;containerEl.empty();
+    containerEl.createEl('h2',{text:'公众号排版选择器'});
+    containerEl.createEl('p',{text:'下面三项是“新文章默认设置”；单篇文章可以在左侧调色盘或命令面板中单独调整。'});
+    new Setting(containerEl).setName('新文章默认：每行图片数').setDesc('连续放在一起的多张图片会自动按这个张数并排。')
+      .addDropdown(d=>d.addOptions({'1':'1 张（通栏）','2':'2 张并排','3':'3 张并排'}).setValue(String(this.plugin.data.imageDefaults.perRow)).onChange(async v=>{this.plugin.data.imageDefaults.perRow=Number(v);await this.plugin.saveData(this.plugin.data);}));
+    new Setting(containerEl).setName('新文章默认：图片边框').setDesc('奶油卡片为参考文章同款浅米色圆角底卡。')
+      .addDropdown(d=>d.addOptions({cream:'奶油卡片（参考文章同款）',theme:'主题浅底卡片',line:'仅细边框',none:'无边框'}).setValue(this.plugin.data.imageDefaults.frame).onChange(async v=>{this.plugin.data.imageDefaults.frame=v;await this.plugin.saveData(this.plugin.data);}));
+    new Setting(containerEl).setName('新文章默认：显示图注').setDesc('图注取自图片说明文字；写成文件名时不显示。')
+      .addToggle(t=>t.setValue(this.plugin.data.imageDefaults.caption!==false).onChange(async v=>{this.plugin.data.imageDefaults.caption=v;await this.plugin.saveData(this.plugin.data);}));
+  }
+}
+
 module.exports=class WechatLayout extends Plugin {
   async onload() {
-    this.data=Object.assign({files:{},backgrounds:{}},await this.loadData());
+    this.data=Object.assign({files:{},backgrounds:{},images:{},imageDefaults:Object.assign({},IMAGE_DEFAULTS)},await this.loadData());
+    this.data.files=this.data.files||{};
     this.data.backgrounds=this.data.backgrounds||{};
+    this.data.images=this.data.images||{};
+    this.data.imageDefaults=Object.assign({},IMAGE_DEFAULTS,this.data.imageDefaults||{});
     this.addRibbonIcon('palette','选择公众号排版',()=>this.openPicker());
     this.addCommand({id:'choose',name:'选择当前文章的排版',callback:()=>this.openPicker()});
     this.addCommand({id:'choose-background',name:'选择当前文章背景色',callback:()=>this.openBackgroundPicker()});
+    this.addCommand({id:'image-layout',name:'设置当前文章的图片排版（边框/图注/每行张数）',callback:()=>this.openImageLayout()});
+    this.addCommand({id:'insert-image',name:'插入图片（居中/带边框/可写图注）',editorCallback:(editor,view)=>{if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}new InsertImageModal(this.app,this,editor,view).open();}});
     this.addCommand({id:'copy',name:'按当前排版复制文章',callback:()=>this.copyCurrent()});
     this.addCommand({id:'preview',name:'预览当前文章的公众号排版',callback:()=>this.previewCurrent()});
     this.addCommand({id:'insert-framed-box',name:'插入边框提示框（可先选中文字）',editorCallback:(editor)=>insertContentBox(editor,false)});
@@ -236,15 +479,20 @@ module.exports=class WechatLayout extends Plugin {
       new ColorPicker(this.app,editor,view).open();
     }});
     this.addCommand({id:'check-article',name:'检查公众号文章排版',callback:()=>this.checkArticle()});
+    this.addSettingTab(new ImageLayoutSettingTab(this.app,this));
     this.registerEvent(this.app.workspace.on('active-leaf-change',()=>{this.refresh();this.hookCopy();}));
-    this.registerEvent(this.app.workspace.on('layout-change',()=>this.refresh()));
-    this.registerEvent(this.app.vault.on('rename',async(file,old)=>{let changed=false;for(const map of [this.data.files,this.data.backgrounds]){if(map[old]){map[file.path]=map[old];delete map[old];changed=true;}}if(changed){await this.saveData(this.data);this.refresh();}}));
+    this.registerEvent(this.app.workspace.on('layout-change',()=>{this.refresh();this.hookCopy();}));
+    this.registerEvent(this.app.vault.on('rename',async(file,old)=>{let changed=false;for(const map of [this.data.files,this.data.backgrounds,this.data.images]){if(map[old]){map[file.path]=map[old];delete map[old];changed=true;}}if(changed){await this.saveData(this.data);this.refresh();}}));
+    this.registerEvent(this.app.vault.on('delete',async(file)=>{let changed=false;for(const map of [this.data.files,this.data.backgrounds,this.data.images]){if(map[file.path]){delete map[file.path];changed=true;}}if(changed)await this.saveData(this.data);}));
     this.app.workspace.onLayoutReady(()=>{this.refresh();this.hookCopy();});
   }
   current(){return this.app.workspace.getActiveViewOfType(MarkdownView);}
+  imageOptions(path){return Object.assign({},IMAGE_DEFAULTS,this.data.imageDefaults||{},this.data.images[path]||{});}
+  async setImageOptions(view,opts){if(!view.file)return;const clean={perRow:Math.min(3,Math.max(1,parseInt(opts.perRow,10)||1)),frame:IMAGE_FRAMES[opts.frame]?opts.frame:'cream',caption:opts.caption!==false};this.data.images[view.file.path]=clean;await this.saveData(this.data);const names={1:'1 张通栏',2:'2 张并排',3:'3 张并排'};new Notice('已保存图片排版：'+names[clean.perRow]+' · '+IMAGE_FRAMES[clean.frame].name+(clean.caption?' · 显示图注':' · 不显示图注'));}
   checkArticle(){const view=this.current();if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}new ArticleCheck(this.app,view,this).open();}
   openPicker(){const view=this.current();if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}new Picker(this.app,this,view).open();}
   openBackgroundPicker(){const view=this.current();if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}if(!this.data.files[view.file.path]){new Notice('请先为当前文章选择排版');return;}new BackgroundPicker(this.app,this,view).open();}
+  openImageLayout(){const view=this.current();if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}new ImageLayoutModal(this.app,this,view).open();}
   async chooseBackground(view,color,name){if(!view.file)return;if(color)this.data.backgrounds[view.file.path]=color;else delete this.data.backgrounds[view.file.path];await this.saveData(this.data);this.refresh();new Notice('文章背景：'+name);}
   async choose(view,key){if(!view.file)return;if(key)this.data.files[view.file.path]=key;else delete this.data.files[view.file.path];await this.saveData(this.data);this.refresh();new Notice(key?'已切换：'+THEMES[key].name:'已取消当前文章排版');}
   refresh(){this.app.workspace.getLeavesOfType('markdown').forEach(leaf=>{const view=leaf.view, key=view.file&&this.data.files[view.file.path];if(key&&THEMES[key])view.containerEl.setAttribute('data-wechat-layout',key);else view.containerEl.removeAttribute('data-wechat-layout');const bg=view.file&&this.data.backgrounds[view.file.path];if(key&&THEMES[key]&&bg){view.containerEl.setAttribute('data-wechat-background','custom');view.containerEl.style.setProperty('--wx-custom-bg',bg);}else{view.containerEl.removeAttribute('data-wechat-background');view.containerEl.style.removeProperty('--wx-custom-bg');}});}
@@ -262,7 +510,7 @@ module.exports=class WechatLayout extends Plugin {
         Object.defineProperty(clipboard,'write',{configurable:true,value:async(items)=>{
           const transformed=[];
           for(const item of items){
-            const types={};for(const type of item.types){const blob=await item.getType(type);types[type]=type==='text/html'?new Blob([applyInline(await blob.text(),key,self.data.backgrounds[path])],{type:'text/html'}):blob;}
+            const types={};for(const type of item.types){const blob=await item.getType(type);types[type]=type==='text/html'?new Blob([applyInline(await blob.text(),key,self.data.backgrounds[path],self.imageOptions(path))],{type:'text/html'}):blob;}
             if(types['text/html']){const clean=await types['text/html'].text();const plain=new DOMParser().parseFromString(clean,'text/html').body.innerText;types['text/plain']=new Blob([plain||new DOMParser().parseFromString(clean,'text/html').body.textContent],{type:'text/plain'});}
             transformed.push(new ClipboardItem(types));
           }
