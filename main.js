@@ -14,6 +14,7 @@ const THEMES = {
 };
 
 // 图片排版：默认设置与可选样式。
+const IMAGE_EXTS=/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
 const IMAGE_DEFAULTS = {perRow:1, frame:'cream', caption:true};
 const IMAGE_FRAMES = {
   cream: {name:'奶油卡片（参考文章同款）'},
@@ -49,27 +50,68 @@ function imageCaptionOf(img) {
   let alt = (img.getAttribute('alt') || '').trim();
   if (!alt && img.parentElement) alt = (img.parentElement.getAttribute('alt') || '').trim();
   if (!alt) return '';
-  if (/\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(alt)) return '';
+  if (IMAGE_EXTS.test(alt)) return '';
   if (/^Pasted image \d+/i.test(alt)) return '';
   return alt;
 }
 
-function buildImageRow(doc, items, cols, opts, themeKey) {
-  const single = cols === 1;
-  const width = single ? 100 : (cols === 2 ? 48.6 : 32.2);
-  const f = resolveImageFrame(themeKey, opts.frame);
-  const framed = opts.frame !== 'none';
-  const pad = framed ? (single ? '10px 10px 12px' : '6px 6px 6px') : '0';
-  const radius = framed ? (single ? '14px' : '10px') : '0';
-  const imgRadius = single ? '8px' : '6px';
+// 单张图片的覆盖设置：只保存用户改过的字段。
+function cleanItemOptions(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  if (raw.frame && IMAGE_FRAMES[raw.frame]) out.frame = raw.frame;
+  if (raw.caption === true || raw.caption === false) out.caption = raw.caption;
+  if (typeof raw.text === 'string') out.text = raw.text.replace(/[\r\n]+/g, ' ').trim().slice(0, 160);
+  const w = Number(raw.width);
+  if (Number.isFinite(w) && w >= 30 && w <= 100) out.width = Math.round(w);
+  const p = Math.round(Number(raw.perRow));
+  if (p >= 1 && p <= 3) out.perRow = p;
+  return out;
+}
 
+// 把 Obsidian 里的图片链接（wikilink 名、相对路径、app:// 资源地址）统一成仓库相对路径，作为单图设置的键。
+function filePathFromSrc(app, src, notePath) {
+  if (!src) return '';
+  const s = String(src).trim();
+  if (s.startsWith('app://')) {
+    try {
+      let rest = s.slice(6).replace(/^\/\/[^/]+\//, '');
+      rest = decodeURIComponent(rest.split('?')[0].split('#')[0]).replace(/\\/g, '/');
+      const adapter = app.vault && app.vault.adapter;
+      let base = '';
+      if (adapter) base = (typeof adapter.getBasePath === 'function' ? adapter.getBasePath() : adapter.basePath) || '';
+      base = String(base).replace(/\\/g, '/').replace(/\/$/, '');
+      if (base && rest.toLowerCase().startsWith(base.toLowerCase() + '/')) return rest.slice(base.length + 1);
+      const idx = rest.toLowerCase().lastIndexOf('/.obsidian/');
+      if (idx >= 0) return rest.slice(0, idx + 1);
+      return rest.replace(/^\/+/, '');
+    } catch (e) { /* 落到下面用链接文本解析 */ }
+  }
+  try {
+    const dest = app.metadataCache.getFirstLinkpathDest(s, notePath);
+    if (dest && dest.path) return dest.path;
+  } catch (e) { /* ignore */ }
+  if (IMAGE_EXTS.test(s)) return s.replace(/^\/+/, '');
+  return s;
+}
+
+function buildImageRow(doc, items, cols, themeKey) {
+  const single = cols === 1;
   const row = doc.createElement('section');
   row.setAttribute('style', `margin:${single ? '8px 0 24px' : '4px 0 14px'};text-align:center;font-size:0;line-height:0;`);
 
   for (const item of items) {
+    const frameName = item.frame || 'cream';
+    const framed = frameName !== 'none';
+    const f = resolveImageFrame(themeKey, frameName);
+    const pad = framed ? (single ? '10px 10px 12px' : '6px 6px 6px') : '0';
+    const radius = framed ? (single ? '14px' : '10px') : '0';
+    const imgRadius = single ? '8px' : '6px';
+    const width = single ? Math.min(100, Math.max(30, Number(item.width) || 100)) : (cols === 2 ? 48.6 : 32.2);
+
     const col = doc.createElement('section');
     col.setAttribute('style', single
-      ? 'display:block;width:100%;margin:0;text-align:center;font-size:0;line-height:0;'
+      ? `display:block;width:${width}%;margin:0 auto;text-align:center;font-size:0;line-height:0;`
       : `display:inline-block;width:${width}%;vertical-align:top;margin:0 0.5% 10px;text-align:center;font-size:0;line-height:0;`);
 
     const card = doc.createElement('section');
@@ -81,10 +123,11 @@ function buildImageRow(doc, items, cols, opts, themeKey) {
     img.setAttribute('style', `width:100%;max-width:100%;height:auto;display:block;margin:0 auto;border-radius:${imgRadius};`);
     card.appendChild(img);
 
-    if (opts.caption !== false && item.caption) {
+    const cap = item.captionOn && item.caption ? String(item.caption).trim() : '';
+    if (cap) {
       const p = doc.createElement('p');
       p.setAttribute('style', `margin:${single ? '10px 0 0' : '6px 0 0'};font-size:${single ? '13px' : '12px'};line-height:1.55;color:${f.cap};text-align:center;letter-spacing:0;font-weight:normal;word-break:break-word;`);
-      p.textContent = item.caption;
+      p.textContent = cap;
       card.appendChild(p);
     }
 
@@ -95,9 +138,10 @@ function buildImageRow(doc, items, cols, opts, themeKey) {
 }
 
 // 把连续的“仅含图片”的段落按每行张数重排成并排卡片，并为每张图片加居中卡片与图注。
-function layoutImages(doc, body, options, themeKey) {
+// itemCtx: {items:{key:{frame,caption,text,width,perRow}}, resolveKey:(link)=>key}
+function layoutImages(doc, body, options, themeKey, itemCtx) {
   const opts = Object.assign({}, IMAGE_DEFAULTS, options || {});
-  const perRow = Math.min(3, Math.max(1, parseInt(opts.perRow, 10) || 1));
+  const docPerRow = Math.min(3, Math.max(1, parseInt(opts.perRow, 10) || 1));
 
   const isImageOnlyBlock = el => {
     if (!el.querySelector('img')) return false;
@@ -137,29 +181,40 @@ function layoutImages(doc, body, options, themeKey) {
 
   for (const group of groups) {
     const items = [];
+    let perRow = docPerRow;
+    let perRowSet = false;
     for (const block of group) {
       block.querySelectorAll('img').forEach(img => {
+        const embed = img.closest ? img.closest('.internal-embed') : null;
+        const link = (embed && embed.getAttribute('src')) || img.getAttribute('src') || '';
+        const key = itemCtx && itemCtx.resolveKey ? itemCtx.resolveKey(link) : '';
+        const raw = (itemCtx && itemCtx.items && itemCtx.items[key]) || {};
+        if (!perRowSet && raw.perRow) { perRow = Math.min(3, Math.max(1, Number(raw.perRow) || docPerRow)); perRowSet = true; }
+        const srcCap = imageCaptionOf(img);
         items.push({
           src: img.getAttribute('src') || '',
           alt: img.getAttribute('alt') || '',
-          caption: imageCaptionOf(img)
+          caption: raw.text !== undefined ? raw.text : srcCap,
+          captionOn: raw.caption !== undefined ? raw.caption : opts.caption !== false,
+          frame: raw.frame || opts.frame,
+          width: raw.width ? Math.min(100, Math.max(30, Number(raw.width))) : 100
         });
       });
     }
     if (!items.length) continue;
-    const cols = Math.min(perRow, items.length);
     const anchor = group[0];
     const parent = anchor.parentNode;
     if (!parent) continue;
-    for (let i = 0; i < items.length; i += cols) {
-      const row = buildImageRow(doc, items.slice(i, i + cols), cols, opts, themeKey);
+    for (let i = 0; i < items.length; i += perRow) {
+      const chunk = items.slice(i, i + perRow);
+      const row = buildImageRow(doc, chunk, chunk.length, themeKey);
       parent.insertBefore(row, anchor);
     }
     group.forEach(block => block.remove());
   }
 }
 
-function applyInline(html, theme, background, imageOptions) {
+function applyInline(html, theme, background, imageOptions, itemCtx) {
   const t = THEMES[theme]; if (!t) return html;
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const body = doc.body;
@@ -203,7 +258,7 @@ function applyInline(html, theme, background, imageOptions) {
   // 已有的插件虚线也按新的细线输出，不改动文章原文。
   body.querySelectorAll('span[style]').forEach(el=>{const v=el.style.borderBottom;if(/(?:1|2|3)px/.test(v)&&/dashed/.test(v)&&/(#00997f|rgb\(0,\s*153,\s*127\))/i.test(v))el.style.borderBottom='1.5px dashed #00997f';});
   // 图片统一按“居中卡片 + 图注 + 每行 N 张并排”重排。
-  layoutImages(doc, body, imageOptions, theme);
+  layoutImages(doc, body, imageOptions, theme, itemCtx);
   const outer=doc.createElement('section'); outer.setAttribute('style',`background:${background||t.bg};padding:0;font-size:16px;color:${t.text};max-width:100%;text-align:left;`);
   const inner=doc.createElement('section'); inner.setAttribute('style',`background:${background||t.inner};padding:${t.pad||'8px 14px 24px'};border:none;`);
   while(body.firstChild) inner.appendChild(body.firstChild); outer.appendChild(inner);
@@ -289,7 +344,7 @@ class Preview extends Modal {
     phone.onclick=()=>panel.addClass('is-mobile'); desktop.onclick=()=>panel.removeClass('is-mobile');
     copy.onclick=()=>this.plugin.copyView(this.view);
     const staging=document.createElement('div');
-    try { await MarkdownRenderer.render(this.app,this.view.editor.getValue(),staging,this.view.file.path,this.plugin); panel.innerHTML=applyInline(staging.innerHTML,this.key,this.plugin.data.backgrounds[this.view.file.path],this.plugin.imageOptions(this.view.file.path)); }
+    try { await MarkdownRenderer.render(this.app,this.view.editor.getValue(),staging,this.view.file.path,this.plugin); panel.innerHTML=applyInline(staging.innerHTML,this.key,this.plugin.data.backgrounds[this.view.file.path],this.plugin.imageOptions(this.view.file.path),this.plugin.imageItemCtx(this.view.file.path)); }
     catch(error){panel.setText('预览生成失败：'+error.message);}
   }
   onClose(){this.contentEl.empty();}
@@ -308,6 +363,7 @@ class Picker extends Modal {
     background.onclick=()=>{this.close();new BackgroundPicker(this.app,this.plugin,this.view).open();};
     const images=this.contentEl.createEl('button',{text:'设置当前文章图片排版（边框 · 图注 · 每行张数）',cls:'wechat-layout-choice'});
     images.onclick=()=>{this.close();new ImageLayoutModal(this.app,this.plugin,this.view).open();};
+    this.contentEl.createEl('p',{text:'单独设置某张图片：在笔记里直接右键那张图片，选择图片排版设置。',cls:'wechat-image-hint'});
     const reset=this.contentEl.createEl('button',{text:'取消当前文章排版',cls:'wechat-layout-choice'});
     reset.onclick=async()=>{await this.plugin.choose(this.view,null);this.close();};
   }
@@ -336,7 +392,7 @@ class ImageLayoutModal extends Modal {
     this.modalEl.addClass('wechat-image-modal');
     const old=this.plugin.imageOptions(this.file.path);
     this.state={perRow:Number(old.perRow)||1, frame:old.frame||'cream', caption:old.caption!==false};
-    this.contentEl.createEl('p',{text:'只作用于当前文章。预览和复制 HTML 时，图片会自动居中、加边框；图注写在图片的说明文字里。'});
+    this.contentEl.createEl('p',{text:'只作用于当前文章。预览、笔记阅读视图和复制 HTML 时，图片会自动居中、加边框；图注写在图片的说明文字里。要单独改某张图，在笔记里右键那张图片。'});
     const group=(title,items,key,describe)=>{
       this.contentEl.createEl('h3',{text:title});
       const wrap=this.contentEl.createDiv({cls:'wechat-image-options'});
@@ -360,7 +416,65 @@ class ImageLayoutModal extends Modal {
   onClose(){this.contentEl.empty();}
 }
 
-const IMAGE_EXTS=/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
+// 单独设置一张图片：右键笔记里的图片打开。
+class ImageItemModal extends Modal {
+  constructor(app,plugin,view,info){super(app);this.plugin=plugin;this.view=view;this.file=view.file;this.info=info;}
+  onOpen(){
+    this.titleEl.setText('图片单独设置');
+    this.modalEl.addClass('wechat-image-modal');
+    const raw=this.info.raw||{};
+    const srcCap=this.info.srcCap||'';
+    this.sourceCaption=srcCap;
+    this.state={
+      frame:raw.frame||'',
+      caption:raw.caption===undefined?'':(raw.caption?'show':'hide'),
+      width:raw.width?String(raw.width):'',
+      perRow:raw.perRow?String(raw.perRow):''
+    };
+    this.contentEl.createEl('p',{text:'只作用于这张图片：'+this.info.name});
+    this.contentEl.createEl('h3',{text:'图注文字'});
+    const capInput=this.contentEl.createEl('input',{type:'text',placeholder:'留空则不显示图注'});
+    capInput.style.cssText='display:block;width:100%;margin:4px 0 6px;box-sizing:border-box;';
+    capInput.value=raw.text!==undefined?raw.text:srcCap;
+    this.capInput=capInput;
+    this.contentEl.createEl('p',{text:'默认取 Markdown 里图片的说明文字；这里修改只影响公众号导出，不会改动笔记原文。',cls:'wechat-image-hint'});
+
+    const group=(title,items,field,describe)=>{
+      this.contentEl.createEl('h3',{text:title});
+      const wrap=this.contentEl.createDiv({cls:'wechat-image-options'});
+      items.forEach(([value,label])=>{
+        const b=wrap.createEl('button',{text:label,cls:'wechat-layout-choice'});
+        if(String(this.state[field])===String(value))b.addClass('is-active');
+        b.onclick=()=>{this.state[field]=value;wrap.querySelectorAll('button').forEach(x=>x.removeClass('is-active'));b.addClass('is-active');};
+      });
+      if(describe)this.contentEl.createEl('p',{text:describe,cls:'wechat-image-hint'});
+    };
+    group('边框样式（这张图）',[['','跟随文章'],['cream','奶油卡片'],['theme','主题浅底卡片'],['line','仅细边框'],['none','无边框']],'frame','');
+    group('显示图注',[['','跟随文章'],['show','显示'],['hide','不显示']],'caption','图注文字在上方输入框修改；选择“不显示”后即使有文字也不输出。');
+    group('单独一行时的宽度',[['','跟随文章'],['100','100%'],['85','85%'],['70','70%'],['55','55%']],'width','仅在“每行图片数”为 1，或这张图片单独占一行时生效；并排时不生效。');
+    group('这一行的张数',[['','跟随文章'],['1','1 张'],['2','2 张'],['3','3 张']],'perRow','会同时影响与这张图排在同一行的图片。');
+
+    const actions=this.contentEl.createDiv({cls:'wechat-image-actions'});
+    const save=actions.createEl('button',{text:'保存这张图的设置',cls:'mod-cta'});
+    const reset=actions.createEl('button',{text:'恢复跟随文章'});
+    save.onclick=async()=>{
+      if(this.view.file!==this.file){new Notice('文章已切换，请重新打开设置');this.close();return;}
+      const out={};
+      if(this.state.frame) out.frame=this.state.frame;
+      if(this.state.caption) out.caption=this.state.caption==='show';
+      const textVal=String(capInput.value||'').replace(/[\r\n]+/g,' ').trim();
+      if(textVal!==(srcCap||'')) out.text=textVal;
+      if(this.state.width) out.width=Number(this.state.width);
+      if(this.state.perRow) out.perRow=Number(this.state.perRow);
+      await this.plugin.setImageItem(this.file.path,this.info.key,out);this.close();
+    };
+    reset.onclick=async()=>{
+      await this.plugin.setImageItem(this.file.path,this.info.key,null);this.close();
+    };
+  }
+  onClose(){this.contentEl.empty();}
+}
+
 class InsertImageModal extends Modal {
   constructor(app,plugin,editor,view){super(app);this.plugin=plugin;this.editor=editor;this.view=view;this.file=view.file;}
   onOpen(){
@@ -446,27 +560,29 @@ class ImageLayoutSettingTab extends PluginSettingTab {
   display(){
     const {containerEl}=this;containerEl.empty();
     containerEl.createEl('h2',{text:'公众号排版选择器'});
-    containerEl.createEl('p',{text:'下面三项是“新文章默认设置”；单篇文章可以在左侧调色盘或命令面板中单独调整。'});
+    containerEl.createEl('p',{text:'下面三项是“新文章默认设置”；单篇文章可以在左侧调色盘或命令面板中单独调整，单张图片可以在笔记里右键图片单独调整。'});
     new Setting(containerEl).setName('新文章默认：每行图片数').setDesc('连续放在一起的多张图片会自动按这个张数并排。')
-      .addDropdown(d=>d.addOptions({'1':'1 张（通栏）','2':'2 张并排','3':'3 张并排'}).setValue(String(this.plugin.data.imageDefaults.perRow)).onChange(async v=>{this.plugin.data.imageDefaults.perRow=Number(v);await this.plugin.saveData(this.plugin.data);}));
+      .addDropdown(d=>d.addOptions({'1':'1 张（通栏）','2':'2 张并排','3':'3 张并排'}).setValue(String(this.plugin.data.imageDefaults.perRow)).onChange(async v=>{this.plugin.data.imageDefaults.perRow=Number(v);await this.plugin.saveData(this.plugin.data);this.plugin.refresh();}));
     new Setting(containerEl).setName('新文章默认：图片边框').setDesc('奶油卡片为参考文章同款浅米色圆角底卡。')
-      .addDropdown(d=>d.addOptions({cream:'奶油卡片（参考文章同款）',theme:'主题浅底卡片',line:'仅细边框',none:'无边框'}).setValue(this.plugin.data.imageDefaults.frame).onChange(async v=>{this.plugin.data.imageDefaults.frame=v;await this.plugin.saveData(this.plugin.data);}));
+      .addDropdown(d=>d.addOptions({cream:'奶油卡片（参考文章同款）',theme:'主题浅底卡片',line:'仅细边框',none:'无边框'}).setValue(this.plugin.data.imageDefaults.frame).onChange(async v=>{this.plugin.data.imageDefaults.frame=v;await this.plugin.saveData(this.plugin.data);this.plugin.refresh();}));
     new Setting(containerEl).setName('新文章默认：显示图注').setDesc('图注取自图片说明文字；写成文件名时不显示。')
-      .addToggle(t=>t.setValue(this.plugin.data.imageDefaults.caption!==false).onChange(async v=>{this.plugin.data.imageDefaults.caption=v;await this.plugin.saveData(this.plugin.data);}));
+      .addToggle(t=>t.setValue(this.plugin.data.imageDefaults.caption!==false).onChange(async v=>{this.plugin.data.imageDefaults.caption=v;await this.plugin.saveData(this.plugin.data);this.plugin.refresh();}));
   }
 }
 
 module.exports=class WechatLayout extends Plugin {
   async onload() {
-    this.data=Object.assign({files:{},backgrounds:{},images:{},imageDefaults:Object.assign({},IMAGE_DEFAULTS)},await this.loadData());
+    this.data=Object.assign({files:{},backgrounds:{},images:{},imageItems:{},imageDefaults:Object.assign({},IMAGE_DEFAULTS)},await this.loadData());
     this.data.files=this.data.files||{};
     this.data.backgrounds=this.data.backgrounds||{};
     this.data.images=this.data.images||{};
+    this.data.imageItems=this.data.imageItems||{};
     this.data.imageDefaults=Object.assign({},IMAGE_DEFAULTS,this.data.imageDefaults||{});
     this.addRibbonIcon('palette','选择公众号排版',()=>this.openPicker());
     this.addCommand({id:'choose',name:'选择当前文章的排版',callback:()=>this.openPicker()});
     this.addCommand({id:'choose-background',name:'选择当前文章背景色',callback:()=>this.openBackgroundPicker()});
     this.addCommand({id:'image-layout',name:'设置当前文章的图片排版（边框/图注/每行张数）',callback:()=>this.openImageLayout()});
+    this.addCommand({id:'image-item',name:'设置当前图片的单独排版（右键图片亦可）',callback:()=>this.openImageItemAtCursor()});
     this.addCommand({id:'insert-image',name:'插入图片（居中/带边框/可写图注）',editorCallback:(editor,view)=>{if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}new InsertImageModal(this.app,this,editor,view).open();}});
     this.addCommand({id:'copy',name:'按当前排版复制文章',callback:()=>this.copyCurrent()});
     this.addCommand({id:'preview',name:'预览当前文章的公众号排版',callback:()=>this.previewCurrent()});
@@ -482,24 +598,354 @@ module.exports=class WechatLayout extends Plugin {
     this.addSettingTab(new ImageLayoutSettingTab(this.app,this));
     this.registerEvent(this.app.workspace.on('active-leaf-change',()=>{this.refresh();this.hookCopy();}));
     this.registerEvent(this.app.workspace.on('layout-change',()=>{this.refresh();this.hookCopy();}));
-    this.registerEvent(this.app.vault.on('rename',async(file,old)=>{let changed=false;for(const map of [this.data.files,this.data.backgrounds,this.data.images]){if(map[old]){map[file.path]=map[old];delete map[old];changed=true;}}if(changed){await this.saveData(this.data);this.refresh();}}));
-    this.registerEvent(this.app.vault.on('delete',async(file)=>{let changed=false;for(const map of [this.data.files,this.data.backgrounds,this.data.images]){if(map[file.path]){delete map[file.path];changed=true;}}if(changed)await this.saveData(this.data);}));
-    this.app.workspace.onLayoutReady(()=>{this.refresh();this.hookCopy();});
+    this.registerEvent(this.app.vault.on('rename',async(file,old)=>{let changed=false;for(const map of [this.data.files,this.data.backgrounds,this.data.images,this.data.imageItems]){if(map[old]){map[file.path]=map[old];delete map[old];changed=true;}}if(changed){await this.saveData(this.data);this.refresh();}}));
+    this.registerEvent(this.app.vault.on('delete',async(file)=>{let changed=false;for(const map of [this.data.files,this.data.backgrounds,this.data.images,this.data.imageItems]){if(map[file.path]){delete map[file.path];changed=true;}}if(changed)await this.saveData(this.data);}));
+    // 右键笔记里的任意图片，打开这张图片的单独排版设置。
+    this.registerDomEvent(document,'contextmenu',(ev)=>{
+      if(!ev.isTrusted)return;
+      if(this.openImageItemFromEvent(ev)){ev.preventDefault();ev.stopPropagation();}
+    },true);
+    // 阅读视图滚动加载、实时预览重绘后，重新套用图片卡片样式。
+    this._imgObserver=new MutationObserver(()=>{this.scheduleImageView(140);});
+    this.app.workspace.onLayoutReady(()=>{this.startObserver();this.refresh();this.hookCopy();});
   }
   current(){return this.app.workspace.getActiveViewOfType(MarkdownView);}
   imageOptions(path){return Object.assign({},IMAGE_DEFAULTS,this.data.imageDefaults||{},this.data.images[path]||{});}
-  async setImageOptions(view,opts){if(!view.file)return;const clean={perRow:Math.min(3,Math.max(1,parseInt(opts.perRow,10)||1)),frame:IMAGE_FRAMES[opts.frame]?opts.frame:'cream',caption:opts.caption!==false};this.data.images[view.file.path]=clean;await this.saveData(this.data);const names={1:'1 张通栏',2:'2 张并排',3:'3 张并排'};new Notice('已保存图片排版：'+names[clean.perRow]+' · '+IMAGE_FRAMES[clean.frame].name+(clean.caption?' · 显示图注':' · 不显示图注'));}
+  imageItemCtx(notePath){
+    const items=(this.data.imageItems&&this.data.imageItems[notePath])||{};
+    return {items, resolveKey:(link)=>this.resolveImageKey(link,notePath)};
+  }
+  resolveImageKey(link,notePath){
+    if(!link)return '';
+    return filePathFromSrc(this.app,link,notePath)||String(link);
+  }
+  async setImageOptions(view,opts){
+    if(!view.file)return;
+    const clean={perRow:Math.min(3,Math.max(1,parseInt(opts.perRow,10)||1)),frame:IMAGE_FRAMES[opts.frame]?opts.frame:'cream',caption:opts.caption!==false};
+    this.data.images[view.file.path]=clean;
+    await this.saveData(this.data);
+    this.refresh();
+    const names={1:'1 张通栏',2:'2 张并排',3:'3 张并排'};
+    new Notice('已保存图片排版：'+names[clean.perRow]+' · '+IMAGE_FRAMES[clean.frame].name+(clean.caption?' · 显示图注':' · 不显示图注'));
+  }
+  async setImageItem(notePath,key,raw){
+    if(!this.data.imageItems)this.data.imageItems={};
+    const map=this.data.imageItems[notePath]||{};
+    const clean=cleanItemOptions(raw||{});
+    if(Object.keys(clean).length)map[key]=clean;else delete map[key];
+    if(Object.keys(map).length)this.data.imageItems[notePath]=map;else delete this.data.imageItems[notePath];
+    await this.saveData(this.data);
+    this.refresh();
+    new Notice(Object.keys(clean).length?'已保存这张图片的单独设置':'已恢复这张图片跟随文章设置');
+  }
+  hasImageSettings(path){return !!(this.data.images[path]||(this.data.imageItems&&this.data.imageItems[path]));}
   checkArticle(){const view=this.current();if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}new ArticleCheck(this.app,view,this).open();}
   openPicker(){const view=this.current();if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}new Picker(this.app,this,view).open();}
   openBackgroundPicker(){const view=this.current();if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}if(!this.data.files[view.file.path]){new Notice('请先为当前文章选择排版');return;}new BackgroundPicker(this.app,this,view).open();}
   openImageLayout(){const view=this.current();if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}new ImageLayoutModal(this.app,this,view).open();}
+  openImageItemAtCursor(){
+    const view=this.current();
+    if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}
+    const editor=view.editor;
+    const cursor=editor.getCursor();
+    const md=editor.getValue();
+    const mdLines=md.split('\n');
+    let base=0;
+    for(let i=0;i<cursor.line;i++)base+=mdLines[i].length+1;
+    base+=cursor.ch;
+    const before=md.slice(0,base);
+    // 统计光标之前出现的图片数量，作为第几张图片。
+    const re=/!\[\[[^\]]+\]\]|!\[[^\]]*\]\([^)]+\)/g;
+    let idx=(before.match(re)||[]).length;
+    // 光标正好在图片语法内部时，定位到这一张。
+    const lineStart=before.lastIndexOf('\n')+1;
+    const curLine=mdLines[cursor.line]||'';
+    const inLine=[...curLine.matchAll(re)];
+    const col=base-lineStart;
+    let hit=-1;
+    for(const mm of inLine){ if(col>=mm.index-1 && col<=mm.index+mm[0].length+1){ hit=mm.index; break; } }
+    if(hit>=0){ idx=(before.slice(0,lineStart).match(re)||[]).length + inLine.findIndex(mm=>mm.index===hit); }
+    else if(!curLine.trim()&&idx>0){ idx=idx-1; }
+    const preview=view.containerEl.querySelector('.markdown-preview-view');
+    const embeds=preview?[...preview.querySelectorAll('.image-embed')]:[];
+    if(embeds[idx]){new ImageItemModal(this.app,this,view,this.imageInfoAt(view,embeds[idx])).open();return;}
+    const cmEmbeds=[...view.containerEl.querySelectorAll('.cm-content .image-embed')];
+    if(cmEmbeds[idx]){new ImageItemModal(this.app,this,view,this.imageInfoAt(view,cmEmbeds[idx])).open();return;}
+    new Notice('没有定位到光标处的图片，请在笔记里直接右键要设置的图片');
+  }
+  imageInfoAt(view,embed){
+    const path=view.file.path;
+    const img=embed.querySelector?embed.querySelector('img'):null;
+    const link=embed.getAttribute('src')||(img&&img.getAttribute('src'))||'';
+    const key=filePathFromSrc(this.app,link,path)||link;
+    const raw=((this.data.imageItems||{})[path]||{})[key]||{};
+    const srcCap=img?imageCaptionOf(img):'';
+    return {key,raw,srcCap,name:(key.split('/').pop()||key)};
+  }
+  openImageItemFromEvent(ev){
+    const target=ev.target instanceof Element?ev.target:null;
+    if(!target)return false;
+    const view=this.current();
+    if(!view||!view.file)return false;
+    if(!view.containerEl.contains(target))return false;
+    const img=target.closest('img');
+    const embed=target.closest('.image-embed')||(img?img.parentElement:null);
+    if(!embed||!view.containerEl.contains(embed))return false;
+    if(!embed.closest('.markdown-preview-view, .cm-content'))return false;
+    const info=this.imageInfoAt(view,embed);
+    if(!info.key)return false;
+    new ImageItemModal(this.app,this,view,info).open();
+    return true;
+  }
   async chooseBackground(view,color,name){if(!view.file)return;if(color)this.data.backgrounds[view.file.path]=color;else delete this.data.backgrounds[view.file.path];await this.saveData(this.data);this.refresh();new Notice('文章背景：'+name);}
   async choose(view,key){if(!view.file)return;if(key)this.data.files[view.file.path]=key;else delete this.data.files[view.file.path];await this.saveData(this.data);this.refresh();new Notice(key?'已切换：'+THEMES[key].name:'已取消当前文章排版');}
-  refresh(){this.app.workspace.getLeavesOfType('markdown').forEach(leaf=>{const view=leaf.view, key=view.file&&this.data.files[view.file.path];if(key&&THEMES[key])view.containerEl.setAttribute('data-wechat-layout',key);else view.containerEl.removeAttribute('data-wechat-layout');const bg=view.file&&this.data.backgrounds[view.file.path];if(key&&THEMES[key]&&bg){view.containerEl.setAttribute('data-wechat-background','custom');view.containerEl.style.setProperty('--wx-custom-bg',bg);}else{view.containerEl.removeAttribute('data-wechat-background');view.containerEl.style.removeProperty('--wx-custom-bg');}});}
+  refresh(){
+    this.app.workspace.getLeavesOfType('markdown').forEach(leaf=>{
+      const view=leaf.view;
+      if(!view||!view.containerEl||!view.file)return;
+      const path=view.file.path;
+      const key=this.data.files[path];
+      const themed=!!(key&&THEMES[key]);
+      const active=themed||this.hasImageSettings(path);
+      if(themed)view.containerEl.setAttribute('data-wechat-layout',key);
+      else if(active)view.containerEl.setAttribute('data-wechat-layout','imgonly');
+      else view.containerEl.removeAttribute('data-wechat-layout');
+      const bg=this.data.backgrounds[path];
+      if(themed&&bg){view.containerEl.setAttribute('data-wechat-background','custom');view.containerEl.style.setProperty('--wx-custom-bg',bg);}
+      else{view.containerEl.removeAttribute('data-wechat-background');view.containerEl.style.removeProperty('--wx-custom-bg');}
+    });
+    this.scheduleImageView(60);
+  }
+  scheduleImageView(delay){
+    clearTimeout(this._imgTimer);
+    this._imgTimer=setTimeout(()=>this.runImageView(),typeof delay==='number'?delay:60);
+  }
+  runImageView(){
+    if(this._imgObserver)this._imgObserver.disconnect();
+    try{this.applyAllImageViews();}
+    finally{this.startObserver();}
+  }
+  applyAllImageViews(){
+    this.app.workspace.getLeavesOfType('markdown').forEach(leaf=>{
+      try{this.applyImageView(leaf.view);}catch(e){console.error('wechat-layout image view',e);}
+    });
+  }
+  startObserver(){
+    if(!this._imgObserver)return;
+    try{
+      const root=(this.app.workspace&&this.app.workspace.containerEl)||document.body;
+      this._imgObserver.observe(root,{childList:true,subtree:true});
+    }catch(e){}
+  }
+  markTouched(view,el,attrs){
+    if(!view._wxTouched)view._wxTouched=[];
+    view._wxTouched.push({el,style:el.getAttribute('style'),attrs:attrs||[]});
+  }
+  resetViewImages(view){
+    const rec=view._wxTouched;
+    if(rec){
+      for(const it of rec){
+        const el=it.el;
+        if(!el)continue;
+        try{
+          if(it.style===null||it.style===undefined)el.removeAttribute('style');
+          else el.setAttribute('style',it.style);
+        }catch(e){}
+        for(const a of it.attrs||[])el.removeAttribute(a);
+      }
+    }
+    view._wxTouched=null;
+    view.containerEl.querySelectorAll('.wx-img-row').forEach(row=>{
+      const p=row.parentElement;
+      if(!p){row.remove();return;}
+      while(row.firstChild)p.insertBefore(row.firstChild,row);
+      row.remove();
+    });
+  }
+  applyImageView(view){
+    if(!view||!view.containerEl||!view.file)return;
+    this.resetViewImages(view);
+    const path=view.file.path;
+    const themeKey=this.data.files[path];
+    const themed=!!(themeKey&&THEMES[themeKey]);
+    if(!themed&&!this.hasImageSettings(path))return;
+    const themeForFrame=themed?themeKey:'neutral';
+    const base=this.imageOptions(path);
+    const items=(this.data.imageItems&&this.data.imageItems[path])||{};
+
+    const info=embed=>{
+      const img=embed.querySelector?embed.querySelector('img'):null;
+      const link=embed.getAttribute('src')||(img&&img.getAttribute('src'))||'';
+      const key=filePathFromSrc(this.app,link,path)||link;
+      return {img,key,raw:items[key]||{},srcCap:img?imageCaptionOf(img):''};
+    };
+
+    const styleEmbed=(embed,meta,o)=>{
+      const raw=meta.raw||{};
+      const frame=raw.frame||base.frame;
+      const framed=frame!=='none';
+      const f=resolveImageFrame(themeForFrame,frame);
+      const single=!!o.single;
+      const capOn=raw.caption!==undefined?raw.caption:base.caption!==false;
+      const capText=raw.text!==undefined?raw.text:meta.srcCap;
+      const cap=capOn&&capText?String(capText).trim():'';
+      const width=raw.width?Math.min(100,Math.max(30,Number(raw.width))):100;
+      this.markTouched(view,embed,['data-wx-card','data-wx-caption']);
+      embed.setAttribute('data-wx-card','1');
+      embed.setAttribute('data-wx-caption',cap);
+      const st=embed.style;
+      st.boxSizing='border-box';
+      st.display=single?'block':'inline-block';
+      st.verticalAlign='top';
+      st.textAlign='center';
+      st.lineHeight='normal';
+      st.width=single?(width+'%'):(o.widthExpr||'100%');
+      st.margin=single?'0 auto':(o.margin||'0');
+      st.padding=framed?(single?'10px 10px 12px':'6px 6px 6px'):'0';
+      st.background=f.bg;
+      st.border=f.border;
+      st.borderRadius=framed?(single?'14px':'10px'):'0';
+      st.setProperty('--wx-img-radius',single?'8px':'6px');
+      st.setProperty('--wx-cap-color',f.cap);
+      st.setProperty('--wx-cap-size',single?'13px':'12px');
+      st.setProperty('--wx-cap-margin',single?'10px':'6px');
+    };
+
+    // 阅读视图：按块重排，支持连续多段并排。
+    const preview=view.containerEl.querySelector('.markdown-preview-view');
+    if(preview){
+      const sizer=preview.querySelector('.markdown-preview-sizer')||preview;
+      const isImgBlock=el=>{
+        if(!el||el.nodeType!==1)return false;
+        const cls=el.classList;
+        if(cls.contains('wx-img-row')||cls.contains('markdown-preview-pusher')||cls.contains('mod-header')||cls.contains('mod-ui'))return false;
+        if(!el.querySelector||!el.querySelector('img'))return false;
+        if(el.querySelector('.el-h1,.el-h2,.el-h3,.el-h4,.el-h5,.el-h6,h1,h2,h3,h4,h5,h6'))return false;
+        return el.textContent.replace(/\s+/g,'')==='';
+      };
+      const kids=[...sizer.children];
+      const holderOf=block=>block.querySelector(':scope > p')||block;
+      let i=0;
+      while(i<kids.length){
+        if(!isImgBlock(kids[i])){i++;continue;}
+        let j=i;
+        while(j+1<kids.length&&isImgBlock(kids[j+1]))j++;
+        const run=kids.slice(i,j+1);
+        i=j+1;
+        let m=0;
+        while(m<run.length){
+          const embeds=[...run[m].querySelectorAll('.image-embed')];
+          if(embeds.length>1){
+            let perRow=Math.min(3,Math.max(1,parseInt(base.perRow,10)||1));
+            for(const emb of embeds){
+              const r=info(emb).raw;
+              if(r.perRow){perRow=Math.min(3,Math.max(1,Number(r.perRow)));break;}
+            }
+            const holder=holderOf(run[m]);
+            this.markTouched(view,holder,[]);
+            holder.querySelectorAll(':scope > br').forEach(br=>{
+              this.markTouched(view,br,[]);
+              br.style.display='none';
+            });
+            if(perRow>1){
+              const cols=Math.min(perRow,embeds.length);
+              holder.style.display='flex';
+              holder.style.justifyContent='center';
+              holder.style.alignItems='flex-start';
+              holder.style.flexWrap='wrap';
+              holder.style.gap='8px';
+              holder.style.margin='4px 0 14px';
+              embeds.forEach(emb=>{
+                styleEmbed(emb,info(emb),{single:false,widthExpr:`calc((100% - ${(cols-1)*8}px) / ${cols})`,margin:'0'});
+              });
+            }else{
+              holder.style.margin='0';
+              embeds.forEach(emb=>{styleEmbed(emb,info(emb),{single:true});emb.style.margin='8px auto 24px';});
+            }
+            m++;
+            continue;
+          }
+          let n=m;
+          while(n<run.length&&run[n].querySelectorAll('.image-embed').length===1)n++;
+          if(n===m)n=m+1;
+          const seq=run.slice(m,n);
+          m=n;
+          let perRow=Math.min(3,Math.max(1,parseInt(base.perRow,10)||1));
+          for(const b of seq){
+            const emb=b.querySelector('.image-embed');
+            if(!emb)continue;
+            const r=info(emb).raw;
+            if(r.perRow){perRow=Math.min(3,Math.max(1,Number(r.perRow)));break;}
+          }
+          for(let k=0;k<seq.length;k+=perRow){
+            const chunk=seq.slice(k,k+perRow);
+            const usable=chunk.filter(b=>b.querySelector('.image-embed'));
+            if(usable.length===1){
+              const b=usable[0];
+              const emb=b.querySelector('.image-embed');
+              styleEmbed(emb,info(emb),{single:true});
+              const holder=holderOf(b);
+              this.markTouched(view,b,[]);
+              this.markTouched(view,holder,[]);
+              b.style.margin='8px 0 24px';
+              if(holder!==b)holder.style.margin='0';
+            }else if(usable.length>1){
+              const row=document.createElement('div');
+              row.className='wx-img-row';
+              row.setAttribute('style','display:flex;justify-content:center;align-items:flex-start;gap:8px;margin:4px 0 14px;');
+              sizer.insertBefore(row,usable[0]);
+              usable.forEach(b=>{
+                this.markTouched(view,b,[]);
+                b.style.flex='1 1 0';
+                b.style.minWidth='0';
+                b.style.width='auto';
+                b.style.margin='0';
+                b.style.maxWidth='none';
+                const holder=holderOf(b);
+                if(holder!==b){
+                  this.markTouched(view,holder,[]);
+                  holder.style.margin='0';
+                }
+                row.appendChild(b);
+                const emb=b.querySelector('.image-embed');
+                if(emb)styleEmbed(emb,info(emb),{single:false,widthExpr:'100%',margin:'0'});
+              });
+            }
+          }
+        }
+      }
+    }
+
+    // 实时预览：同一行里的图片按每行张数并排，单图居中卡片 + 图注。
+    const cm=view.containerEl.querySelector('.cm-content');
+    if(cm){
+      cm.querySelectorAll('.cm-line').forEach(line=>{
+        const embeds=[...line.children].filter(el=>el.classList&&el.classList.contains('image-embed'));
+        if(!embeds.length)return;
+        let perRow=Math.min(3,Math.max(1,parseInt(base.perRow,10)||3));
+        for(const emb of embeds){
+          const r=info(emb).raw;
+          if(r.perRow){perRow=Math.min(3,Math.max(1,Number(r.perRow)));break;}
+        }
+        if(embeds.length===1){
+          styleEmbed(embeds[0],info(embeds[0]),{single:true});
+        }else if(perRow>1){
+          const cols=Math.min(perRow,embeds.length);
+          this.markTouched(view,line,[]);
+          line.style.textAlign='center';
+          embeds.forEach(emb=>{
+            styleEmbed(emb,info(emb),{single:false,widthExpr:`calc((100% - ${cols*6}px) / ${cols} - 0.5px)`,margin:'0 3px'});
+          });
+        }else{
+          embeds.forEach(emb=>{styleEmbed(emb,info(emb),{single:true});});
+        }
+      });
+    }
+  }
   hookCopy(){
     const other=this.app.plugins.getPlugin('copy-document-as-html');
     if(!other || typeof other.doCopy!=='function')return false;
-    if(this.hooked===other)return true;
+    if(this.hooked===other && other.doCopy===this.wrapper)return true;
     const original=other.doCopy; const self=this;
     async function wrapper(markdown,path,name,isFull){
       const key=self.data.files[path]; if(!key||!THEMES[key])return original.call(this,markdown,path,name,isFull);
@@ -510,7 +956,7 @@ module.exports=class WechatLayout extends Plugin {
         Object.defineProperty(clipboard,'write',{configurable:true,value:async(items)=>{
           const transformed=[];
           for(const item of items){
-            const types={};for(const type of item.types){const blob=await item.getType(type);types[type]=type==='text/html'?new Blob([applyInline(await blob.text(),key,self.data.backgrounds[path],self.imageOptions(path))],{type:'text/html'}):blob;}
+            const types={};for(const type of item.types){const blob=await item.getType(type);types[type]=type==='text/html'?new Blob([applyInline(await blob.text(),key,self.data.backgrounds[path],self.imageOptions(path),self.imageItemCtx(path))],{type:'text/html'}):blob;}
             if(types['text/html']){const clean=await types['text/html'].text();const plain=new DOMParser().parseFromString(clean,'text/html').body.innerText;types['text/plain']=new Blob([plain||new DOMParser().parseFromString(clean,'text/html').body.textContent],{type:'text/plain'});}
             transformed.push(new ClipboardItem(types));
           }
@@ -524,5 +970,16 @@ module.exports=class WechatLayout extends Plugin {
   copyView(view){if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}if(!this.hookCopy()){new Notice('请先启用 Copy document as HTML 插件');return;}if(!this.data.files[view.file.path]){new Notice('请先为当前文章选择排版');return;}this.hooked.copyFromView(view,false);}
   copyCurrent(){this.copyView(this.current());}
   previewCurrent(){const view=this.current();if(!view||!view.file){new Notice('请先打开一篇 Markdown 文章');return;}const key=this.data.files[view.file.path];if(!THEMES[key]){new Notice('请先为当前文章选择排版');return;}new Preview(this.app,this,view,key).open();}
-  onunload(){if(this.hooked&&this.hooked.doCopy===this.wrapper)this.hooked.doCopy=this.original;this.app.workspace.getLeavesOfType('markdown').forEach(l=>{l.view.containerEl.removeAttribute('data-wechat-layout');l.view.containerEl.removeAttribute('data-wechat-background');l.view.containerEl.style.removeProperty('--wx-custom-bg');});}
+  onunload(){
+    clearTimeout(this._imgTimer);
+    if(this._imgObserver){this._imgObserver.disconnect();this._imgObserver=null;}
+    this.app.workspace.getLeavesOfType('markdown').forEach(leaf=>{
+      const v=leaf.view;
+      try{this.resetViewImages(v);}catch(e){}
+      v.containerEl.removeAttribute('data-wechat-layout');
+      v.containerEl.removeAttribute('data-wechat-background');
+      v.containerEl.style.removeProperty('--wx-custom-bg');
+    });
+    if(this.hooked&&this.hooked.doCopy===this.wrapper)this.hooked.doCopy=this.original;
+  }
 };

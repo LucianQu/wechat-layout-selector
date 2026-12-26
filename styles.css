@@ -104,3 +104,10 @@
 .wechat-layout-choice.is-active { border-color:var(--interactive-accent); background:var(--interactive-accent); color:var(--text-on-accent); }
 .wechat-image-hint { color:var(--text-muted); font-size:13px; margin:4px 0 14px; }
 .wechat-image-list { max-height:42vh; overflow-y:auto; border-top:1px solid var(--background-modifier-border); padding-top:6px; }
+
+/* 笔记内图片卡片：与导出 HTML 使用同一套样式变量，阅读视图和实时预览都生效。 */
+.image-embed[data-wx-card] { box-sizing:border-box !important; overflow:visible; }
+.image-embed[data-wx-card] img { width:100% !important; max-width:100% !important; height:auto !important; display:block !important; margin:0 auto !important; border-radius:var(--wx-img-radius,8px); }
+.image-embed[data-wx-card][data-wx-caption]:not([data-wx-caption=""])::after { content:attr(data-wx-caption); display:block; margin-top:var(--wx-cap-margin,10px); font-size:var(--wx-cap-size,13px); line-height:1.55; color:var(--wx-cap-color,#948e82); text-align:center; font-weight:400; letter-spacing:0; white-space:normal; word-break:break-word; font-family:inherit; }
+.wx-img-row .image-embed[data-wx-card] { margin:0 !important; }
+.wechat-image-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
